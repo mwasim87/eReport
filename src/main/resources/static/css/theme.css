@@ -1,0 +1,955 @@
+/* ==========================================================
+   theme.css  –  eReport Analytics
+   CSS custom properties for all themes.
+   All pages import this file first.
+
+   THEME INDEX
+   ─────────────────────────────────────────────────────────
+   NORMAL THEMES (10)
+     :root / light   — Classic Light (default)
+     dark            — Classic Dark
+     ocean           — Ocean Blue
+     forest          — Forest Green
+     sunset          — Warm Sunset
+     rose            — Rose Pink
+     midnight        — Midnight Purple
+     steel           — Corporate Steel
+     amber           — Golden Amber
+     nordic          — Nordic Frost
+
+   GLASSMORPHIC THEMES (6)
+     glass           — Glass Indigo  (purple / violet)
+     glass-ocean     — Glass Ocean   (teal / cyan)
+     glass-rose      — Glass Rose    (pink / magenta)
+     glass-forest    — Glass Forest  (green / emerald)
+     glass-midnight  — Glass Midnight (navy / blue)
+     glass-fire      — Glass Fire    (orange / red)
+
+   Shared glass structural rules use [data-theme^="glass"]
+   to target all glass variants at once.
+
+   Developer notes
+   ─────────────────────────────────────────────────────────
+   - Add every new token to BOTH :root AND every theme block
+   - --accent    = primary brand colour
+   - --navy      = darker interactive variant
+   - --surface   = card / panel background
+   - --bg        = page background
+   ========================================================== */
+
+
+/* ══════════════════════════════════════════════════════════
+   SHARED LAYOUT TOKENS  (never theme-specific)
+   ══════════════════════════════════════════════════════════ */
+:root {
+  --r:  10px;
+  --r2:  6px;
+  --tr: .15s ease;
+
+  --font:         'DM Sans', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+  --font-segoe:   'Segoe UI', sans-serif;
+  --font-calibri: 'Calibri', 'Segoe UI', Arial, sans-serif;
+
+  --sidebar-w:     220px;
+  --sidebar-w-col:  48px;
+  --topbar-h:       56px;
+  --scrollbar-w:     5px;
+
+  --title:    clamp(9.5px, 10px, 10.5px);
+  --subtitle: clamp(9px,  9.5px, 10px);
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   ──────────────── NORMAL THEMES (10) ────────────────────
+   ══════════════════════════════════════════════════════════ */
+
+/* ── 1. Classic Light ── */
+:root,
+[data-theme="light"] {
+  --accent:    #0ea5e9;
+  --navy:      #0369a1;
+  --accent-lt: #e0f2fe;
+
+  --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+  --purple: #9333ea; --orange: #f97316; --teal: #14b8a6;
+  --pink: #ec4899;  --indigo: #6366f1;
+
+  --bg:       #f1f5f9;
+  --surface:  #ffffff;
+  --surface2: #f8fafc;
+  --border:   #e2e8f0;
+  --border2:  #cbd5e1;
+  --text:     #0f172a;
+  --muted:    #64748b;
+  --subtle:   #94a3b8;
+
+  --sidebar-bg:   linear-gradient(160deg, #1a2d3e 0%, #0f2536 100%);
+  --sidebar-text: #cbd5e1;
+  --sidebar-act:  #0ea5e9;
+  --topbar-bg:    #ffffff;
+
+  --sh:  0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --sh2: 0 4px 6px -1px rgba(0,0,0,.10), 0 2px 4px -2px rgba(0,0,0,.10);
+
+  --scrollbar-bg:    #e2e8f0;
+  --scrollbar-thumb: #94a3b8;
+
+  --tbl-head:      #2d4a5e;
+  --tbl-head-text: #e2e8f0;
+  --tbl-even:      #f8fafc;
+  --tbl-hover:     #eef6ff;
+  --tbl-ytd:       var(--tbl-head);
+  --tbl-grand:     #2d4a5e;
+
+  --gradient-btn: linear-gradient(135deg, #0f2536, #0ea5e9);
+}
+
+/* ── 2. Classic Dark ── */
+[data-theme="dark"] {
+  --accent:    #0ea5e9;
+  --navy:      #0284c7;
+  --accent-lt: #0c4a6e;
+
+  --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+  --purple: #9333ea; --orange: #f97316; --teal: #14b8a6;
+  --pink: #ec4899;  --indigo: #6366f1;
+
+  --bg:       #0f172a;
+  --surface:  #1e293b;
+  --surface2: #162234;
+  --border:   #334155;
+  --border2:  #2a4160;
+  --text:     #f1f5f9;
+  --muted:    #94a3b8;
+  --subtle:   #64748b;
+
+  --sidebar-bg:   linear-gradient(160deg, #0a1628 0%, #0f172a 100%);
+  --sidebar-text: #94a3b8;
+  --sidebar-act:  #38bdf8;
+  --topbar-bg:    #1e293b;
+
+  --sh:  0 1px 3px rgba(0,0,0,.3),  0 1px 2px rgba(0,0,0,.2);
+  --sh2: 0 4px 6px -1px rgba(0,0,0,.4), 0 2px 4px -2px rgba(0,0,0,.3);
+
+  --scrollbar-bg:    #1e293b;
+  --scrollbar-thumb: #475569;
+
+  --tbl-head:      #1e3a52;
+  --tbl-head-text: #e2e8f0;
+  --tbl-even:      #162234;
+  --tbl-hover:     #1e3a52;
+  --tbl-ytd:       #162234;
+  --tbl-grand:     #1e3a52;
+
+  --gradient-btn: linear-gradient(135deg, #0f172a, #0ea5e9);
+}
+
+/* ── 3. Ocean Blue ── */
+[data-theme="ocean"] {
+  --accent:    #0284c7;
+  --navy:      #0369a1;
+  --accent-lt: #e0f2fe;
+
+  --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+  --purple: #9333ea; --orange: #f97316; --teal: #14b8a6;
+  --pink: #ec4899;  --indigo: #6366f1;
+
+  --bg:       #f0f9ff;
+  --surface:  #ffffff;
+  --surface2: #e0f2fe;
+  --border:   #bae6fd;
+  --border2:  #7dd3fc;
+  --text:     #0c2d4e;
+  --muted:    #0369a1;
+  --subtle:   #7dd3fc;
+
+  --sidebar-bg:   linear-gradient(160deg, #0c2d4e 0%, #0369a1 100%);
+  --sidebar-text: #e0f2fe;
+  --sidebar-act:  #38bdf8;
+  --topbar-bg:    #ffffff;
+
+  --sh:  0 1px 3px rgba(3,105,161,.15), 0 1px 2px rgba(3,105,161,.08);
+  --sh2: 0 4px 12px rgba(3,105,161,.18);
+
+  --scrollbar-bg:    #e0f2fe;
+  --scrollbar-thumb: #7dd3fc;
+
+  --tbl-head:      #0369a1;
+  --tbl-head-text: #e0f2fe;
+  --tbl-even:      #f0f9ff;
+  --tbl-hover:     #e0f2fe;
+  --tbl-ytd:       rgba(3,105,161,.8);
+  --tbl-grand:     #0369a1;
+
+  --gradient-btn: linear-gradient(135deg, #0c2d4e, #0284c7);
+}
+
+/* ── 4. Forest Green ── */
+[data-theme="forest"] {
+  --accent:    #16a34a;
+  --navy:      #15803d;
+  --accent-lt: #dcfce7;
+
+  --green: #16a34a; --red: #ef4444; --amber: #f59e0b;
+  --purple: #9333ea; --orange: #f97316; --teal: #14b8a6;
+  --pink: #ec4899;  --indigo: #6366f1;
+
+  --bg:       #f0fdf4;
+  --surface:  #ffffff;
+  --surface2: #dcfce7;
+  --border:   #bbf7d0;
+  --border2:  #86efac;
+  --text:     #052e16;
+  --muted:    #15803d;
+  --subtle:   #86efac;
+
+  --sidebar-bg:   linear-gradient(160deg, #052e16 0%, #15803d 100%);
+  --sidebar-text: #dcfce7;
+  --sidebar-act:  #4ade80;
+  --topbar-bg:    #ffffff;
+
+  --sh:  0 1px 3px rgba(21,128,61,.15), 0 1px 2px rgba(21,128,61,.08);
+  --sh2: 0 4px 12px rgba(21,128,61,.18);
+
+  --scrollbar-bg:    #dcfce7;
+  --scrollbar-thumb: #86efac;
+
+  --tbl-head:      #15803d;
+  --tbl-head-text: #dcfce7;
+  --tbl-even:      #f0fdf4;
+  --tbl-hover:     #dcfce7;
+  --tbl-ytd:       rgba(21,128,61,.8);
+  --tbl-grand:     #15803d;
+
+  --gradient-btn: linear-gradient(135deg, #052e16, #16a34a);
+}
+
+/* ── 5. Warm Sunset ── */
+[data-theme="sunset"] {
+  --accent:    #ea580c;
+  --navy:      #c2410c;
+  --accent-lt: #ffedd5;
+
+  --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+  --purple: #9333ea; --orange: #ea580c; --teal: #14b8a6;
+  --pink: #ec4899;  --indigo: #6366f1;
+
+  --bg:       #fff7ed;
+  --surface:  #ffffff;
+  --surface2: #ffedd5;
+  --border:   #fed7aa;
+  --border2:  #fdba74;
+  --text:     #431407;
+  --muted:    #9a3412;
+  --subtle:   #fdba74;
+
+  --sidebar-bg:   linear-gradient(160deg, #431407 0%, #9a3412 100%);
+  --sidebar-text: #ffedd5;
+  --sidebar-act:  #fb923c;
+  --topbar-bg:    #ffffff;
+
+  --sh:  0 1px 3px rgba(194,65,12,.15), 0 1px 2px rgba(194,65,12,.08);
+  --sh2: 0 4px 12px rgba(194,65,12,.18);
+
+  --scrollbar-bg:    #ffedd5;
+  --scrollbar-thumb: #fdba74;
+
+  --tbl-head:      #9a3412;
+  --tbl-head-text: #ffedd5;
+  --tbl-even:      #fff7ed;
+  --tbl-hover:     #ffedd5;
+  --tbl-ytd:       rgba(154,52,18,.8);
+  --tbl-grand:     #9a3412;
+
+  --gradient-btn: linear-gradient(135deg, #431407, #ea580c);
+}
+
+/* ── 6. Rose Pink ── */
+[data-theme="rose"] {
+  --accent:    #e11d48;
+  --navy:      #be123c;
+  --accent-lt: #ffe4e6;
+
+  --green: #22c55e; --red: #e11d48; --amber: #f59e0b;
+  --purple: #9333ea; --orange: #f97316; --teal: #14b8a6;
+  --pink: #e11d48;  --indigo: #6366f1;
+
+  --bg:       #fff1f2;
+  --surface:  #ffffff;
+  --surface2: #ffe4e6;
+  --border:   #fecdd3;
+  --border2:  #fda4af;
+  --text:     #4c0519;
+  --muted:    #9f1239;
+  --subtle:   #fda4af;
+
+  --sidebar-bg:   linear-gradient(160deg, #4c0519 0%, #9f1239 100%);
+  --sidebar-text: #ffe4e6;
+  --sidebar-act:  #fb7185;
+  --topbar-bg:    #ffffff;
+
+  --sh:  0 1px 3px rgba(225,29,72,.12), 0 1px 2px rgba(225,29,72,.06);
+  --sh2: 0 4px 12px rgba(225,29,72,.15);
+
+  --scrollbar-bg:    #ffe4e6;
+  --scrollbar-thumb: #fda4af;
+
+  --tbl-head:      #9f1239;
+  --tbl-head-text: #ffe4e6;
+  --tbl-even:      #fff1f2;
+  --tbl-hover:     #ffe4e6;
+  --tbl-ytd:       rgba(159,18,57,.8);
+  --tbl-grand:     #9f1239;
+
+  --gradient-btn: linear-gradient(135deg, #4c0519, #e11d48);
+}
+
+/* ── 7. Midnight Purple ── */
+[data-theme="midnight"] {
+  --accent:    #7c3aed;
+  --navy:      #6d28d9;
+  --accent-lt: rgba(124,58,237,.2);
+
+  --green: #34d399; --red: #f87171; --amber: #fbbf24;
+  --purple: #a78bfa; --orange: #fb923c; --teal: #2dd4bf;
+  --pink: #f472b6;  --indigo: #818cf8;
+
+  --bg:       #0f0c2e;
+  --surface:  #1a1745;
+  --surface2: #13103a;
+  --border:   #312e81;
+  --border2:  #3730a3;
+  --text:     #ede9fe;
+  --muted:    #c4b5fd;
+  --subtle:   #7c3aed;
+
+  --sidebar-bg:   linear-gradient(160deg, #07061a 0%, #0f0c2e 100%);
+  --sidebar-text: #c4b5fd;
+  --sidebar-act:  #a78bfa;
+  --topbar-bg:    #1a1745;
+
+  --sh:  0 1px 3px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.3);
+  --sh2: 0 4px 16px rgba(0,0,0,.6);
+
+  --scrollbar-bg:    #13103a;
+  --scrollbar-thumb: #7c3aed;
+
+  --tbl-head:      #312e81;
+  --tbl-head-text: #ede9fe;
+  --tbl-even:      #13103a;
+  --tbl-hover:     #3730a3;
+  --tbl-ytd:       rgba(49,46,129,.9);
+  --tbl-grand:     #312e81;
+
+  --gradient-btn: linear-gradient(135deg, #07061a, #7c3aed);
+}
+
+/* ── 8. Corporate Steel ── */
+[data-theme="steel"] {
+  --accent:    #475569;
+  --navy:      #334155;
+  --accent-lt: #f1f5f9;
+
+  --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+  --purple: #9333ea; --orange: #f97316; --teal: #14b8a6;
+  --pink: #ec4899;  --indigo: #6366f1;
+
+  --bg:       #f8fafc;
+  --surface:  #ffffff;
+  --surface2: #f1f5f9;
+  --border:   #cbd5e1;
+  --border2:  #94a3b8;
+  --text:     #0f172a;
+  --muted:    #475569;
+  --subtle:   #94a3b8;
+
+  --sidebar-bg:   linear-gradient(160deg, #0f172a 0%, #334155 100%);
+  --sidebar-text: #cbd5e1;
+  --sidebar-act:  #94a3b8;
+  --topbar-bg:    #ffffff;
+
+  --sh:  0 1px 3px rgba(51,65,85,.12), 0 1px 2px rgba(51,65,85,.06);
+  --sh2: 0 4px 12px rgba(51,65,85,.14);
+
+  --scrollbar-bg:    #f1f5f9;
+  --scrollbar-thumb: #94a3b8;
+
+  --tbl-head:      #334155;
+  --tbl-head-text: #f1f5f9;
+  --tbl-even:      #f8fafc;
+  --tbl-hover:     #f1f5f9;
+  --tbl-ytd:       rgba(51,65,85,.8);
+  --tbl-grand:     #334155;
+
+  --gradient-btn: linear-gradient(135deg, #0f172a, #475569);
+}
+
+/* ── 9. Golden Amber ── */
+[data-theme="amber"] {
+  --accent:    #d97706;
+  --navy:      #b45309;
+  --accent-lt: #fef3c7;
+
+  --green: #22c55e; --red: #ef4444; --amber: #d97706;
+  --purple: #9333ea; --orange: #f97316; --teal: #14b8a6;
+  --pink: #ec4899;  --indigo: #6366f1;
+
+  --bg:       #fffbeb;
+  --surface:  #ffffff;
+  --surface2: #fef3c7;
+  --border:   #fde68a;
+  --border2:  #fcd34d;
+  --text:     #451a03;
+  --muted:    #92400e;
+  --subtle:   #fcd34d;
+
+  --sidebar-bg:   linear-gradient(160deg, #451a03 0%, #92400e 100%);
+  --sidebar-text: #fef3c7;
+  --sidebar-act:  #fbbf24;
+  --topbar-bg:    #ffffff;
+
+  --sh:  0 1px 3px rgba(217,119,6,.15), 0 1px 2px rgba(217,119,6,.08);
+  --sh2: 0 4px 12px rgba(217,119,6,.2);
+
+  --scrollbar-bg:    #fef3c7;
+  --scrollbar-thumb: #fcd34d;
+
+  --tbl-head:      #92400e;
+  --tbl-head-text: #fef3c7;
+  --tbl-even:      #fffbeb;
+  --tbl-hover:     #fef3c7;
+  --tbl-ytd:       rgba(146,64,14,.8);
+  --tbl-grand:     #92400e;
+
+  --gradient-btn: linear-gradient(135deg, #451a03, #d97706);
+}
+
+/* ── 10. Nordic Frost ── */
+[data-theme="nordic"] {
+  --accent:    #2563eb;
+  --navy:      #1d4ed8;
+  --accent-lt: #dbeafe;
+
+  --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+  --purple: #9333ea; --orange: #f97316; --teal: #14b8a6;
+  --pink: #ec4899;  --indigo: #6366f1;
+
+  --bg:       #f0f4ff;
+  --surface:  #ffffff;
+  --surface2: #e8eeff;
+  --border:   #c7d2fe;
+  --border2:  #a5b4fc;
+  --text:     #0f172a;
+  --muted:    #3730a3;
+  --subtle:   #a5b4fc;
+
+  --sidebar-bg:   linear-gradient(160deg, #0f172a 0%, #1e3a8a 100%);
+  --sidebar-text: #dbeafe;
+  --sidebar-act:  #60a5fa;
+  --topbar-bg:    #ffffff;
+
+  --sh:  0 1px 3px rgba(37,99,235,.12), 0 1px 2px rgba(37,99,235,.06);
+  --sh2: 0 4px 12px rgba(37,99,235,.16);
+
+  --scrollbar-bg:    #dbeafe;
+  --scrollbar-thumb: #a5b4fc;
+
+  --tbl-head:      #1e3a8a;
+  --tbl-head-text: #dbeafe;
+  --tbl-even:      #f0f4ff;
+  --tbl-hover:     #dbeafe;
+  --tbl-ytd:       rgba(30,58,138,.8);
+  --tbl-grand:     #1e3a8a;
+
+  --gradient-btn: linear-gradient(135deg, #0f172a, #2563eb);
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   ──────────────── GLASSMORPHIC THEMES (6) ───────────────
+   Token blocks only — structural rules follow at the bottom
+   ══════════════════════════════════════════════════════════ */
+
+/* ── G1. Glass Indigo (purple / violet) ── */
+[data-theme="glass"] {
+  --accent:    #818cf8;
+  --navy:      #6366f1;
+  --accent-lt: rgba(129,140,248,.18);
+
+  --green: #34d399; --red: #f87171; --amber: #fbbf24;
+  --purple: #a78bfa; --orange: #fb923c; --teal: #2dd4bf;
+  --pink: #f472b6;  --indigo: #818cf8;
+
+  --bg:       transparent;
+  --surface:  rgba(255,255,255,.08);
+  --surface2: rgba(255,255,255,.04);
+  --border:   rgba(255,255,255,.14);
+  --border2:  rgba(255,255,255,.22);
+  --text:     #ffffff;
+  --muted:    rgba(255,255,255,.65);
+  --subtle:   rgba(255,255,255,.35);
+
+  --sidebar-bg:   rgba(10,8,30,.7);
+  --sidebar-text: rgba(255,255,255,.8);
+  --sidebar-act:  #a78bfa;
+  --topbar-bg:    rgba(15,12,42,.55);
+
+  --sh:  0 4px 24px rgba(0,0,0,.38);
+  --sh2: 0 8px 40px rgba(0,0,0,.5);
+
+  --scrollbar-bg:    rgba(255,255,255,.06);
+  --scrollbar-thumb: rgba(129,140,248,.55);
+
+  --tbl-head:      rgba(99,102,241,.38);
+  --tbl-head-text: #ffffff;
+  --tbl-even:      rgba(255,255,255,.03);
+  --tbl-hover:     rgba(99,102,241,.2);
+  --tbl-ytd:       rgba(99,102,241,.42);
+  --tbl-grand:     rgba(99,102,241,.38);
+
+  --gradient-btn: linear-gradient(135deg, rgba(99,102,241,.5), rgba(167,139,250,.5));
+  --glass-bg:   linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+  --glass-tint: rgba(129,140,248,.14);
+}
+
+/* ── G2. Glass Ocean (teal / cyan) ── */
+[data-theme="glass-ocean"] {
+  --accent:    #22d3ee;
+  --navy:      #0891b2;
+  --accent-lt: rgba(34,211,238,.18);
+
+  --green: #34d399; --red: #f87171; --amber: #fbbf24;
+  --purple: #a78bfa; --orange: #fb923c; --teal: #22d3ee;
+  --pink: #f472b6;  --indigo: #818cf8;
+
+  --bg:       transparent;
+  --surface:  rgba(255,255,255,.07);
+  --surface2: rgba(255,255,255,.03);
+  --border:   rgba(34,211,238,.18);
+  --border2:  rgba(34,211,238,.30);
+  --text:     #ffffff;
+  --muted:    rgba(255,255,255,.65);
+  --subtle:   rgba(255,255,255,.35);
+
+  --sidebar-bg:   rgba(4,20,28,.72);
+  --sidebar-text: rgba(255,255,255,.8);
+  --sidebar-act:  #22d3ee;
+  --topbar-bg:    rgba(4,20,28,.55);
+
+  --sh:  0 4px 24px rgba(0,0,0,.38);
+  --sh2: 0 8px 40px rgba(0,0,0,.5);
+
+  --scrollbar-bg:    rgba(255,255,255,.05);
+  --scrollbar-thumb: rgba(34,211,238,.5);
+
+  --tbl-head:      rgba(8,145,178,.38);
+  --tbl-head-text: #ffffff;
+  --tbl-even:      rgba(255,255,255,.03);
+  --tbl-hover:     rgba(34,211,238,.16);
+  --tbl-ytd:       rgba(8,145,178,.42);
+  --tbl-grand:     rgba(8,145,178,.38);
+
+  --gradient-btn: linear-gradient(135deg, rgba(8,145,178,.5), rgba(34,211,238,.5));
+  --glass-bg:   linear-gradient(135deg, #020e14 0%, #064e63 55%, #041020 100%);
+  --glass-tint: rgba(34,211,238,.1);
+}
+
+/* ── G3. Glass Rose (pink / magenta) ── */
+[data-theme="glass-rose"] {
+  --accent:    #f472b6;
+  --navy:      #db2777;
+  --accent-lt: rgba(244,114,182,.18);
+
+  --green: #34d399; --red: #f87171; --amber: #fbbf24;
+  --purple: #e879f9; --orange: #fb923c; --teal: #2dd4bf;
+  --pink: #f472b6;  --indigo: #818cf8;
+
+  --bg:       transparent;
+  --surface:  rgba(255,255,255,.07);
+  --surface2: rgba(255,255,255,.03);
+  --border:   rgba(244,114,182,.18);
+  --border2:  rgba(244,114,182,.30);
+  --text:     #ffffff;
+  --muted:    rgba(255,255,255,.65);
+  --subtle:   rgba(255,255,255,.35);
+
+  --sidebar-bg:   rgba(40,4,28,.72);
+  --sidebar-text: rgba(255,255,255,.8);
+  --sidebar-act:  #f472b6;
+  --topbar-bg:    rgba(40,4,28,.55);
+
+  --sh:  0 4px 24px rgba(0,0,0,.38);
+  --sh2: 0 8px 40px rgba(0,0,0,.5);
+
+  --scrollbar-bg:    rgba(255,255,255,.05);
+  --scrollbar-thumb: rgba(244,114,182,.5);
+
+  --tbl-head:      rgba(219,39,119,.38);
+  --tbl-head-text: #ffffff;
+  --tbl-even:      rgba(255,255,255,.03);
+  --tbl-hover:     rgba(244,114,182,.16);
+  --tbl-ytd:       rgba(219,39,119,.42);
+  --tbl-grand:     rgba(219,39,119,.38);
+
+  --gradient-btn: linear-gradient(135deg, rgba(219,39,119,.5), rgba(244,114,182,.5));
+  --glass-bg:   linear-gradient(135deg, #1a0212 0%, #500530 50%, #1e0a18 100%);
+  --glass-tint: rgba(244,114,182,.1);
+}
+
+/* ── G4. Glass Forest (green / emerald) ── */
+[data-theme="glass-forest"] {
+  --accent:    #34d399;
+  --navy:      #059669;
+  --accent-lt: rgba(52,211,153,.18);
+
+  --green: #34d399; --red: #f87171; --amber: #fbbf24;
+  --purple: #a78bfa; --orange: #fb923c; --teal: #2dd4bf;
+  --pink: #f472b6;  --indigo: #818cf8;
+
+  --bg:       transparent;
+  --surface:  rgba(255,255,255,.07);
+  --surface2: rgba(255,255,255,.03);
+  --border:   rgba(52,211,153,.18);
+  --border2:  rgba(52,211,153,.30);
+  --text:     #ffffff;
+  --muted:    rgba(255,255,255,.65);
+  --subtle:   rgba(255,255,255,.35);
+
+  --sidebar-bg:   rgba(2,20,14,.72);
+  --sidebar-text: rgba(255,255,255,.8);
+  --sidebar-act:  #34d399;
+  --topbar-bg:    rgba(2,20,14,.55);
+
+  --sh:  0 4px 24px rgba(0,0,0,.38);
+  --sh2: 0 8px 40px rgba(0,0,0,.5);
+
+  --scrollbar-bg:    rgba(255,255,255,.05);
+  --scrollbar-thumb: rgba(52,211,153,.5);
+
+  --tbl-head:      rgba(5,150,105,.38);
+  --tbl-head-text: #ffffff;
+  --tbl-even:      rgba(255,255,255,.03);
+  --tbl-hover:     rgba(52,211,153,.16);
+  --tbl-ytd:       rgba(5,150,105,.42);
+  --tbl-grand:     rgba(5,150,105,.38);
+
+  --gradient-btn: linear-gradient(135deg, rgba(5,150,105,.5), rgba(52,211,153,.5));
+  --glass-bg:   linear-gradient(135deg, #011208 0%, #024d2a 55%, #031a10 100%);
+  --glass-tint: rgba(52,211,153,.1);
+}
+
+/* ── G5. Glass Midnight (deep navy / blue) ── */
+[data-theme="glass-midnight"] {
+  --accent:    #60a5fa;
+  --navy:      #3b82f6;
+  --accent-lt: rgba(96,165,250,.18);
+
+  --green: #34d399; --red: #f87171; --amber: #fbbf24;
+  --purple: #a78bfa; --orange: #fb923c; --teal: #2dd4bf;
+  --pink: #f472b6;  --indigo: #818cf8;
+
+  --bg:       transparent;
+  --surface:  rgba(255,255,255,.06);
+  --surface2: rgba(255,255,255,.03);
+  --border:   rgba(96,165,250,.16);
+  --border2:  rgba(96,165,250,.26);
+  --text:     #ffffff;
+  --muted:    rgba(255,255,255,.65);
+  --subtle:   rgba(255,255,255,.35);
+
+  --sidebar-bg:   rgba(4,10,30,.75);
+  --sidebar-text: rgba(255,255,255,.8);
+  --sidebar-act:  #60a5fa;
+  --topbar-bg:    rgba(4,10,30,.58);
+
+  --sh:  0 4px 24px rgba(0,0,0,.4);
+  --sh2: 0 8px 40px rgba(0,0,0,.55);
+
+  --scrollbar-bg:    rgba(255,255,255,.04);
+  --scrollbar-thumb: rgba(96,165,250,.5);
+
+  --tbl-head:      rgba(59,130,246,.38);
+  --tbl-head-text: #ffffff;
+  --tbl-even:      rgba(255,255,255,.03);
+  --tbl-hover:     rgba(96,165,250,.14);
+  --tbl-ytd:       rgba(59,130,246,.42);
+  --tbl-grand:     rgba(59,130,246,.38);
+
+  --gradient-btn: linear-gradient(135deg, rgba(59,130,246,.5), rgba(96,165,250,.5));
+  --glass-bg:   linear-gradient(135deg, #020614 0%, #0a1a4e 55%, #040c28 100%);
+  --glass-tint: rgba(96,165,250,.08);
+}
+
+/* ── G6. Glass Fire (orange / red) ── */
+[data-theme="glass-fire"] {
+  --accent:    #fb923c;
+  --navy:      #ea580c;
+  --accent-lt: rgba(251,146,60,.18);
+
+  --green: #34d399; --red: #f87171; --amber: #fbbf24;
+  --purple: #a78bfa; --orange: #fb923c; --teal: #2dd4bf;
+  --pink: #f472b6;  --indigo: #818cf8;
+
+  --bg:       transparent;
+  --surface:  rgba(255,255,255,.07);
+  --surface2: rgba(255,255,255,.03);
+  --border:   rgba(251,146,60,.2);
+  --border2:  rgba(251,146,60,.33);
+  --text:     #ffffff;
+  --muted:    rgba(255,255,255,.65);
+  --subtle:   rgba(255,255,255,.35);
+
+  --sidebar-bg:   rgba(28,8,0,.75);
+  --sidebar-text: rgba(255,255,255,.8);
+  --sidebar-act:  #fb923c;
+  --topbar-bg:    rgba(28,8,0,.55);
+
+  --sh:  0 4px 24px rgba(0,0,0,.38);
+  --sh2: 0 8px 40px rgba(0,0,0,.5);
+
+  --scrollbar-bg:    rgba(255,255,255,.05);
+  --scrollbar-thumb: rgba(251,146,60,.5);
+
+  --tbl-head:      rgba(234,88,12,.38);
+  --tbl-head-text: #ffffff;
+  --tbl-even:      rgba(255,255,255,.03);
+  --tbl-hover:     rgba(251,146,60,.16);
+  --tbl-ytd:       rgba(234,88,12,.42);
+  --tbl-grand:     rgba(234,88,12,.38);
+
+  --gradient-btn: linear-gradient(135deg, rgba(234,88,12,.5), rgba(251,146,60,.5));
+  --glass-bg:   linear-gradient(135deg, #1c0800 0%, #6b1a00 50%, #1c0800 100%);
+  --glass-tint: rgba(251,146,60,.1);
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   BASE RESET
+   ══════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  transition: background var(--tr), color var(--tr);
+  overflow: hidden;
+}
+a { color: var(--accent); text-decoration: none; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: var(--scrollbar-w); height: var(--scrollbar-w); }
+::-webkit-scrollbar-track  { background: var(--scrollbar-bg); border-radius: 99px; }
+::-webkit-scrollbar-thumb  { background: var(--scrollbar-thumb); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+::selection { background: var(--accent); color: #fff; }
+
+
+/* ══════════════════════════════════════════════════════════
+   UTILITY COLOUR CLASSES
+   ══════════════════════════════════════════════════════════ */
+.c-green  { color: var(--green)  !important; }
+.c-red    { color: var(--red)    !important; }
+.c-amber  { color: var(--amber)  !important; }
+.c-blue   { color: var(--accent) !important; }
+.c-muted  { color: var(--muted)  !important; }
+.c-purple { color: var(--purple) !important; }
+
+
+/* ══════════════════════════════════════════════════════════
+   BADGE CHIPS
+   ══════════════════════════════════════════════════════════ */
+.badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 8px; border-radius: 99px;
+  font-size: 10px; font-weight: 700; letter-spacing: .3px;
+}
+
+/* Default (light / coloured themes) */
+.badge-green  { background: #dcfce7; color: #166534; }
+.badge-red    { background: #fee2e2; color: #991b1b; }
+.badge-amber  { background: #fef3c7; color: #92400e; }
+.badge-blue   { background: #e0f2fe; color: #075985; }
+.badge-purple { background: #f3e8ff; color: #6b21a8; }
+.badge-gray   { background: var(--border); color: var(--muted); }
+
+/* Dark */
+[data-theme="dark"] .badge-green  { background: #14532d; color: #86efac; }
+[data-theme="dark"] .badge-red    { background: #7f1d1d; color: #fca5a5; }
+[data-theme="dark"] .badge-amber  { background: #78350f; color: #fde68a; }
+[data-theme="dark"] .badge-blue   { background: #0c4a6e; color: #7dd3fc; }
+[data-theme="dark"] .badge-purple { background: #581c87; color: #d8b4fe; }
+[data-theme="dark"] .badge-gray   { background: #334155; color: #94a3b8; }
+
+/* Midnight */
+[data-theme="midnight"] .badge-green  { background: rgba(52,211,153,.15);  color: #34d399; }
+[data-theme="midnight"] .badge-red    { background: rgba(248,113,113,.15); color: #f87171; }
+[data-theme="midnight"] .badge-amber  { background: rgba(251,191,36,.15);  color: #fbbf24; }
+[data-theme="midnight"] .badge-blue   { background: rgba(129,140,248,.18); color: #a5b4fc; }
+[data-theme="midnight"] .badge-purple { background: rgba(167,139,250,.18); color: #c4b5fd; }
+[data-theme="midnight"] .badge-gray   { background: rgba(255,255,255,.1);  color: rgba(255,255,255,.6); }
+
+/* All glass themes — grouped with prefix selector */
+[data-theme^="glass"] .badge-green  { background: rgba(52,211,153,.18);  color: #34d399; }
+[data-theme^="glass"] .badge-red    { background: rgba(248,113,113,.18); color: #f87171; }
+[data-theme^="glass"] .badge-amber  { background: rgba(251,191,36,.18);  color: #fbbf24; }
+[data-theme^="glass"] .badge-blue   { background: rgba(129,140,248,.2);  color: #a5b4fc; }
+[data-theme^="glass"] .badge-purple { background: rgba(167,139,250,.2);  color: #e9d5ff; }
+[data-theme^="glass"] .badge-gray   { background: rgba(255,255,255,.1);  color: rgba(255,255,255,.6); }
+
+
+/* ══════════════════════════════════════════════════════════
+   GLASSMORPHIC STRUCTURAL RULES
+   Applies to ALL [data-theme^="glass"] variants.
+   Uses --glass-bg and --glass-tint defined per token block.
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Animated body background ── */
+[data-theme^="glass"] body {
+  background: var(--glass-bg, linear-gradient(135deg,#0f0c29,#302b63,#24243e)) fixed !important;
+}
+
+/* ── Frosted-glass cards / panels ── */
+[data-theme^="glass"] .cell,
+[data-theme^="glass"] .t10-card,
+[data-theme^="glass"] .spanel,
+[data-theme^="glass"] .da-panel,
+[data-theme^="glass"] #tiscoDAPanel,
+[data-theme^="glass"] .kpi-card {
+  background: var(--surface) !important;
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--sh2), inset 0 1px 0 rgba(255,255,255,.1) !important;
+}
+
+/* ── Sidebar ── */
+[data-theme^="glass"] #sidebar {
+  background: var(--sidebar-bg) !important;
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border-right: 1px solid var(--border) !important;
+}
+
+/* ── Topbar ── */
+[data-theme^="glass"] header {
+  background: var(--topbar-bg) !important;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-bottom: 1px solid var(--border) !important;
+}
+
+/* ── Tables ── */
+[data-theme^="glass"] .tisco-tbl thead tr th {
+  background: var(--tbl-head) !important;
+}
+[data-theme^="glass"] .tisco-tbl tbody tr:hover td {
+  background: var(--tbl-hover) !important;
+}
+
+/* ── Section text ── */
+[data-theme^="glass"] .section-title { color: rgba(255,255,255,.92) !important; }
+[data-theme^="glass"] .section-tag   { color: rgba(255,255,255,.5)  !important; }
+[data-theme^="glass"] .section-line  { background: var(--border) !important; }
+[data-theme^="glass"] .cell-title    { color: rgba(255,255,255,.92) !important; }
+[data-theme^="glass"] .ct-dot        { background: var(--accent) !important; }
+
+/* ── Topbar buttons ── */
+[data-theme^="glass"] .tb-btn {
+  color: rgba(255,255,255,.72) !important;
+  border-color: var(--border) !important;
+  background: var(--surface) !important;
+}
+[data-theme^="glass"] .tb-btn:hover {
+  background: var(--glass-tint, rgba(255,255,255,.12)) !important;
+  color: #fff !important;
+}
+
+/* ── Action buttons ── */
+[data-theme^="glass"] .act-btn {
+  color: rgba(255,255,255,.62) !important;
+  border-color: var(--border) !important;
+  background: var(--surface2) !important;
+}
+
+/* ── Year chips ── */
+[data-theme^="glass"] .year-chip {
+  background: var(--surface) !important;
+  color: rgba(255,255,255,.72) !important;
+  border-color: var(--border) !important;
+}
+[data-theme^="glass"] .year-chip.active {
+  background: var(--glass-tint, rgba(129,140,248,.3)) !important;
+  color: #fff !important;
+  border-color: var(--accent) !important;
+}
+
+/* ── Tab / period / chart-type buttons ── */
+[data-theme^="glass"] .tab-btn {
+  background: var(--surface) !important;
+  color: rgba(255,255,255,.65) !important;
+  border-color: var(--border) !important;
+}
+[data-theme^="glass"] .tab-btn.active {
+  background: var(--glass-tint, rgba(129,140,248,.3)) !important;
+  color: #fff !important;
+  border-color: var(--accent) !important;
+}
+[data-theme^="glass"] .period-btn    { background: var(--surface) !important; color: rgba(255,255,255,.62) !important; border-color: var(--border) !important; }
+[data-theme^="glass"] .period-btn.on { background: var(--glass-tint, rgba(129,140,248,.3)) !important; color: #fff !important; border-color: var(--accent) !important; }
+[data-theme^="glass"] .ctp-btn       { color: rgba(255,255,255,.55) !important; }
+[data-theme^="glass"] .ctp-btn.on    { color: var(--accent) !important; }
+[data-theme^="glass"] .ytd-btn       { background: var(--surface) !important; color: rgba(255,255,255,.62) !important; border-color: var(--border) !important; }
+[data-theme^="glass"] .ytd-btn.on    { background: var(--glass-tint, rgba(129,140,248,.3)) !important; color: #fff !important; border-color: var(--accent) !important; }
+
+/* ── Deep analysis button ── */
+[data-theme^="glass"] .deepAnalysis-btn {
+  border-color: var(--border) !important;
+  color: rgba(255,255,255,.65) !important;
+  background: var(--surface) !important;
+}
+[data-theme^="glass"] .deepAnalysis-btn:hover {
+  background: var(--glass-tint, rgba(255,255,255,.12)) !important;
+  color: #fff !important;
+}
+
+/* ── Navigation ── */
+[data-theme^="glass"] .nav-link { color: rgba(255,255,255,.75) !important; }
+[data-theme^="glass"] .nav-link:hover,
+[data-theme^="glass"] .nav-link.active { color: var(--accent) !important; }
+[data-theme^="glass"] .nav-section-title { color: rgba(255,255,255,.4) !important; }
+
+/* ── TISCO tooltips ── */
+[data-theme^="glass"] .tisco-tt {
+  background: var(--sidebar-bg) !important;
+  border-color: var(--border) !important;
+  backdrop-filter: blur(20px);
+}
+[data-theme^="glass"] .tisco-tt-hd {
+  background: var(--glass-tint, rgba(99,102,241,.3)) !important;
+}
+
+/* ── Shimmer animation on cells ── */
+@keyframes glassShimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+[data-theme^="glass"] .cell { position: relative; overflow: hidden; }
+[data-theme^="glass"] .cell::before {
+  content: '';
+  position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.035), transparent);
+  background-size: 200% 100%;
+  animation: glassShimmer 5s linear infinite;
+  pointer-events: none; z-index: 0;
+}
+[data-theme^="glass"] .cell > * { position: relative; z-index: 1; }
+
+/* ── KPI card hover ring (glass) ── */
+[data-theme^="glass"] .kpi-card { transition: transform .15s, box-shadow .2s; }
+[data-theme^="glass"] .kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh2), 0 0 0 1px var(--accent) !important;
+}

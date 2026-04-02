@@ -1,0 +1,113 @@
+/* ==========================================================
+   utilities.css  –  eReport Analytics
+   Small helper / utility classes.
+   Developer notes:
+     - These are intentionally kept small and single-purpose
+     - Prefer these over adding one-off inline styles
+   ========================================================== */
+
+/* ── Flex helpers ── */
+.d-flex         { display: flex !important; }
+.align-center   { align-items: center !important; }
+.justify-between{ justify-content: space-between !important; }
+.flex-1         { flex: 1 !important; }
+.flex-wrap      { flex-wrap: wrap !important; }
+.gap-4  { gap: 4px !important; }
+.gap-8  { gap: 8px !important; }
+.gap-12 { gap: 12px !important; }
+.gap-16 { gap: 16px !important; }
+
+/* ── Spacing ── */
+.mt-0  { margin-top: 0 !important; }
+.mt-4  { margin-top: 4px !important; }
+.mt-8  { margin-top: 8px !important; }
+.mt-12 { margin-top: 12px !important; }
+.mt-16 { margin-top: 16px !important; }
+.mb-0  { margin-bottom: 0 !important; }
+.mb-4  { margin-bottom: 4px !important; }
+.mb-8  { margin-bottom: 8px !important; }
+.mb-12 { margin-bottom: 12px !important; }
+.mb-16 { margin-bottom: 16px !important; }
+.p-0   { padding: 0 !important; }
+
+/* ── Text ── */
+.text-right  { text-align: right !important; }
+.text-center { text-align: center !important; }
+.text-left   { text-align: left !important; }
+.font-bold   { font-weight: 700 !important; }
+.font-semi   { font-weight: 600 !important; }
+.fs-10 { font-size: 10px !important; }
+.fs-11 { font-size: 11px !important; }
+.fs-12 { font-size: 12px !important; }
+.fs-13 { font-size: 13px !important; }
+.fs-14 { font-size: 14px !important; }
+.text-muted  { color: var(--muted) !important; }
+.text-accent { color: var(--accent) !important; }
+.no-wrap { white-space: nowrap !important; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Display ── */
+.hidden  { display: none !important; }
+.visible { visibility: visible !important; }
+
+/* ── Borders ── */
+.border-top    { border-top: 1px solid var(--border) !important; }
+.border-bottom { border-bottom: 1px solid var(--border) !important; }
+
+/* ── Cursor ── */
+.pointer { cursor: pointer !important; }
+
+/* ── Width helpers ── */
+.w-full  { width: 100% !important; }
+.w-auto  { width: auto !important; }
+
+/* ── Numeric table cell formatting ── */
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.pos { color: var(--green) !important; font-weight: 700; }
+td.neg { color: var(--red)   !important; font-weight: 700; }
+
+/* ── Sticky first column in tables ── */
+.sticky-col {
+  position: sticky; left: 0;
+  background: var(--surface); z-index: 1;
+  border-right: 1px solid var(--border);
+}
+.tisco-tbl th.sticky-col { background: #0f172a; }
+
+/* ── Shimmer loading placeholder ── */
+.shimmer {
+  background: linear-gradient(90deg, var(--border) 25%, var(--bg) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 5px;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ── Divider ── */
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+/* ── Print helpers ── */
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+}
+
+/* ── Grid spacing override ── */
+.gap-sm  { gap: 8px !important; }
+.gap-md  { gap: 14px !important; }
+.gap-lg  { gap: 20px !important; }
+
+/* ── Opacity ── */
+.opacity-50 { opacity: .5 !important; }
+.opacity-70 { opacity: .7 !important; }
+
+/* ── Avatar / initials ── */
+.av {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(9px,10px,11px); font-weight: 700; color: #fff;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.av-sm { width: 26px; height: 26px; font-size: 9px; }
+.av-lg { width: 44px; height: 44px; font-size: 16px; }

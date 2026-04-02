@@ -1,0 +1,762 @@
+/* ==========================================================
+   layout.css  –  eReport Analytics
+   App shell: sidebar, topbar, main content wrapper.
+   Developer notes:
+     - The shell is a CSS Grid: [sidebar | main]
+     - .main is a flex column: [topbar | .page-content]
+     - Pages are injected into .page-content
+     - Sidebar collapse: add class .collapsed to #appShell
+   ========================================================== */
+
+/* ── App Shell ── */
+#appShell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  height: 100vh;
+  overflow: hidden;
+  transition: grid-template-columns var(--tr);
+}
+
+/* Collapsed sidebar mode */
+#appShell.collapsed {
+  grid-template-columns: var(--sidebar-w-col) 1fr;
+}
+
+/* ── SIDEBAR ── */
+#sidebar {
+  background: var(--sidebar-bg);
+  display: flex;
+  flex-direction: column;
+  overflow: clip;           /* clip: masks width-collapse animation, does NOT create scroll container,
+                               does NOT force overflow-x to auto (unlike overflow:hidden/auto) */
+  transition: width var(--tr);
+  position: relative;
+  z-index: 100;
+  height: 100vh;
+}
+
+/* Logo strip */
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 14px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  flex-shrink: 0;
+}
+
+.logo-icon {
+  width: 24px;
+  height: 24px;
+  background: var(--accent);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: var(--title);
+  flex-shrink: 0;
+}
+
+.logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.logo-text .lt-name {
+  font-size: var(--title);
+  font-weight: 700;
+  color: #f1f5f9;
+  letter-spacing: .5px;
+  background: linear-gradient(90deg, var(--accent), #fff, var(--accent));
+  /*background: linear-gradient(90deg, #b8962e, #ffd700, #fff2a8, #ffd700, #b8962e);*/
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: colorSweep 1.5s ease infinite;
+}
+
+.logo-text .lt-sub {
+  font-size: var(--subtitle);
+  color: var(--sidebar-text);
+  opacity: .6;
+  font-weight: 500;
+  padding-top: 5px;
+}
+
+.sidebar-toggle {
+  margin-left: auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--sidebar-text);
+  opacity: .5;
+  font-size: 14px;
+  padding: 0;
+  transition: opacity var(--tr);
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+}
+
+.sidebar-toggle:hover {
+  opacity: 1;
+}
+
+/* Idle — solid color */
+.sidebar-toggle i {
+  -webkit-text-fill-color: currentColor;
+}
+
+/* Sweep plays only while sidebar is collapsed */
+.collapsed .sidebar-toggle i {
+  background: linear-gradient(90deg, var(--accent), #fff, var(--accent));
+  /*background: linear-gradient(90deg, #b8962e, #ffd700, #fff2a8, #ffd700, #b8962e);*/
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: colorSweep 1.5s ease infinite;
+}
+
+/*.logo-icon i{
+  background: linear-gradient(90deg, var(--accent), #fff, var(--accent));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: colorSweep 1.5s ease infinite;
+}*/
+
+@keyframes colorSweep {
+  0% {
+    background-position: 200% center;
+  }
+
+  100% {
+    background-position: 0% center;
+  }
+}
+
+
+
+
+/* Scrollable nav area —
+   THE CORE PROBLEM: CSS spec §overflow says if one of overflow-x/overflow-y
+   is set to visible and the other to a non-visible value, visible is changed
+   to auto. This means you CANNOT have overflow-x:visible + overflow-y:auto
+   on the same element — the browser silently makes overflow-x:auto, creating
+   a scroll container that clips position:absolute ::before at left:0.
+
+   SOLUTION: Give the <nav> a left padding equal to the bar width (4px) so
+   the ::before bar paints INSIDE the padding area, not outside the box.
+   The <nav> itself uses overflow-y:auto (necessary for scrolling) and the
+   4px left padding ensures the bar is never outside the scrollable area.   */
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px 0 8px 4px;  /* 4px left pad = bar width — bar paints inside, never clipped */
+  min-height: 0;
+}
+
+/* Nav list */
+ul.nav {
+  list-style: none;
+}
+
+/* Section header */
+.nav-section {
+  padding: 12px 14px 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, .25);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Nav item */
+.nav-item {
+  position: relative;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px 9px 10px; /* left:10px = original 14px - 4px sidebar-nav padding */
+  color: var(--sidebar-text);
+  font-size: clamp(10px, 11px, 12px);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--tr), color var(--tr);
+  white-space: nowrap;
+  overflow: visible;        /* Must stay visible — overflow:hidden clips ::before */
+  text-decoration: none;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-family: var(--font-segoe);
+  position: relative;       /* Anchors the ::before absolute bar */
+}
+
+.nav-link:hover {
+  background: rgba(14, 165, 233, .15);
+  color: var(--accent);
+}
+
+
+.nav-link.active {
+  background: rgba(14, 165, 233, .15);
+  color: var(--accent);
+}
+
+.nav-link.active .nav-icon {
+  color: var(--accent);
+}
+
+
+/* Active indicator bar —
+   left:-4px compensates for the 4px padding-left on .sidebar-nav.
+   The bar sits flush with the sidebar's left visual edge.              */
+.nav-link.active::before,
+.nav-link:hover::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 7px;
+  bottom: 7px;
+  width: 4px;
+  background: var(--accent);
+  border-radius: 0 2px 2px 0;
+  z-index: 2;
+  transition: opacity var(--tr);
+}
+
+.nav-icon {
+  font-size: 12px;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nav-label {
+  flex: 1;
+}
+
+.nav-badge {
+  background: var(--accent);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+
+
+.nav-submenu {
+  list-style: none;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .3s ease;
+}
+
+.nav-item.open>.nav-submenu {
+  max-height: 999px;
+}
+
+.nav-submenu li {
+  padding: 0px 14px 0px 6px;
+  font-size: 11.5px;
+  color: #567087;
+  cursor: pointer;
+  transition: all var(--tr);
+  border-left: 3px solid transparent;
+}
+
+.nav-submenu li:hover,
+.nav-submenu li.active-sub {
+  background: rgba(14, 165, 233, .07);
+  color: #e2e8f0;
+  border-left-color: var(--accent);
+}
+
+/* Submenu links don’t show full left indicator */
+.nav-submenu .nav-link.sub::before {
+  display: none;
+}
+
+.nav-caret {
+  font-size: 12px;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+
+
+
+/* Sidebar footer (user strip) */
+.sidebar-footer {
+  padding: 10px 12px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  flex-shrink: 0;
+}
+
+.user-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r2);
+  cursor: pointer;
+  transition: background var(--tr);
+}
+
+.user-strip:hover {
+  background: rgba(255, 255, 255, .06);
+}
+
+.us-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.us-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.us-name {
+  font-size: var(--title);
+  font-weight: 600;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.us-role {
+  font-size: var(--subtitle);
+  color: var(--sidebar-text);
+  opacity: .6;
+  padding-top: 5px;
+}
+
+.us-icon {
+  color: rgba(255, 255, 255, .3);
+  font-size: 12px;
+  margin-left: auto
+}
+
+/* ── Collapsed state ── */
+#appShell.collapsed .logo-icon,
+#appShell.collapsed .logo-text,
+#appShell.collapsed .nav-label,
+#appShell.collapsed .nav-badge,
+#appShell.collapsed .nav-section,
+#appShell.collapsed .us-info,
+#appShell.collapsed .us-icon,
+#appShell.collapsed .nav-caret {
+  display: none;
+}
+
+#appShell.collapsed .sidebar-logo {
+  padding: 16px 12px;
+}
+
+#appShell.collapsed .nav-link {
+  padding: 10px 20px;
+  justify-content: center;
+}
+
+/* Collapsed: bar still shows, re-positioned for the centred icon layout */
+#appShell.collapsed .nav-link.active::before,
+#appShell.collapsed .nav-link:hover::before {
+  left: -4px;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+}
+
+#appShell.collapsed .sidebar-footer {
+  padding: 10px 6px;
+}
+
+#appShell.collapsed .user-strip {
+  justify-content: center;
+}
+
+/* ── MAIN WRAPPER ── */
+.main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 100vh;
+  background: var(--bg);
+  transition: background var(--tr);
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  height: var(--topbar-h);
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 12px;
+  flex-shrink: 0;
+  transition: background var(--tr), border-color var(--tr);
+}
+
+.tb-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.tb-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tb-date {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0 8px
+}
+
+/* Breadcrumb */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.bc-sep {
+  opacity: .4;
+}
+
+.bc-cur {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Topbar icon buttons */
+.tb-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--tr), color var(--tr);
+  position: relative;
+}
+
+.tb-btn:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.notif-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--red);
+  border-radius: 50%;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  border: 1.5px solid var(--topbar-bg);
+}
+
+.tb-div {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+.tb-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ── PAGE CONTENT ── */
+.page-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 20px;
+}
+
+/* ── SECTION HEADINGS ── */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+  padding: 10px;
+  justify-content: space-between;
+}
+
+.section-title {
+  font-size: clamp(9.5px, 10.5px, 11.5px);
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  display: flex;
+  align-items: center;
+  gap: 6px
+}
+
+.section-tag {
+  font-size: clamp(9px, 9.5px, 10px);
+  color: var(--muted);
+  /*font-style: italic;*/
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  white-space: nowrap;
+  margin-left: 10px;
+  margin-right: 10px;
+}
+
+.section-line {
+  flex: 1;
+  height: 2px;
+  background: var(--border);
+  min-width: 20px;
+  margin-left: 10px;
+  margin-right: 10px;
+}
+
+/* ── DASHBOARD GRID LAYOUTS ── */
+.dash-grid {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+/* Common grid presets */
+.row-1col {
+  grid-template-columns: 1fr;
+}
+
+.row-2col {
+  grid-template-columns: 1fr 1fr;
+}
+
+.row-3col {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.row-4col {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.row-60-40 {
+  grid-template-columns: 60fr 40fr;
+}
+
+.row-40-60 {
+  grid-template-columns: 40fr 60fr;
+}
+
+.row-33-67 {
+  grid-template-columns: 33fr 67fr;
+}
+
+/* ── Responsive breakpoints ── */
+@media (max-width:1100px) {
+
+  .row-3col,
+  .row-4col {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .row-60-40,
+  .row-40-60,
+  .row-33-67 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width:768px) {
+  #appShell {
+    grid-template-columns: 0 1fr;
+  }
+
+  .row-2col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── LOADING OVERLAY ── */
+#appOverlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 9999;
+  transition: opacity .3s;
+}
+
+#appOverlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ov-spinner {
+  width: 38px;
+  height: 38px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+
+.ov-text {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── TOAST NOTIFICATIONS ── */
+#toastContainer {
+  position: fixed;
+  top: 55px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 10000;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh2);
+  font-size: clamp(9.5px,10.5px,11.5px);
+  color: var(--text);
+  pointer-events: all;
+  animation: toastIn .3s ease;
+  min-width: 240px;
+  max-width: 360px;
+}
+
+.toast.removing {
+  animation: toastOut .3s ease forwards;
+}
+
+.toast-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.toast-msg {
+  flex: 1;
+}
+
+.toast-close {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.toast-close:hover {
+  color: var(--text);
+}
+
+.toast.success .toast-icon {
+  color: var(--green);
+}
+
+.toast.error .toast-icon {
+  color: var(--red);
+}
+
+.toast.warning .toast-icon {
+  color: var(--amber);
+}
+
+.toast.info .toast-icon {
+  color: var(--accent);
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toastOut {
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}

@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<!--
+╔══════════════════════════════════════════════════════════════════════════════╗
+║  setting-menus.html  –  eReport Analytics · Admin Module                    ║
+║  PAGE ID : setting-menus                                                    ║
+║  VERSION : 2.0                                                              ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  ARCHITECTURE                                                               ║
+║  • Application is ROOT entity — must exist before menus                     ║
+║  • Every Menu MUST be linked to an Application (appId FK)                   ║
+║  • Three page tabs: Menu Management | Application Management | Audit Log    ║
+║  • Side panel (drawer) for Add/Edit of both Applications and Menus          ║
+║  • Full audit trail: CREATE | UPDATE | DELETE | ACTIVATE | DEACTIVATE | CLONE║
+║  • Excel export: 3 sheets (Applications, Menus, Audit Log)                  ║
+║  • Drag-and-drop row reorder for menu items                                 ║
+║  • Live tree-preview panel synced to table state                            ║
+║  • Full multi-theme support (16 themes) — inherits from theme.css           ║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║  SHARED DEPENDENCIES  (same as home-dashboard.html)                         ║
+║  • ./css/theme.css         CSS custom properties, 16 themes                 ║
+║  • ./css/layout.css        App shell, sidebar, topbar, page-content         ║
+║  • ./css/components.css    cell, kpi-card, act-btn, tab-btn, forms, modals  ║
+║  • ./css/utilities.css     flex helpers, spacing, text, shimmer             ║
+║  • ./js/session-manager.js SessionManager.init() / get() / can()           ║
+║  • ./js/menu.js            MenuManager.build() / buildFooter()              ║
+║  • ./js/utilities.js       fmtN, fmtBD, fmtShort, toggleSidebar, goHome    ║
+║  • SheetJS  xlsx.full.min.js   for Excel export                             ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+-->
+<html lang="en" data-theme="light">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu Management — eReport Analytics</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <!-- Shared stylesheet stack — identical order to home-dashboard.html -->
+  <link rel="stylesheet" href="./css/theme.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/utilities.css">
+
+  <style>
+  /* ═══════════════════════════════════════════════════════
+     PAGE-LOCAL OVERRIDES
+     Only styles that are NOT already in the shared CSS files.
+  ═══════════════════════════════════════════════════════ */
+
+  /* ── Page tabs (identical pattern to TISCO table tabs) ── */
+  .page-tab {
+    padding: 10px 18px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color .15s, border-color .15s;
+    font-family: var(--font);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .page-tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .page-tab:hover:not(.on) { color: var(--text); }
+
+  /* ── Stat strip ── */
+  .stat-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    box-shadow: var(--sh);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: transform .15s, box-shadow .2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--sh2); }
+  .stat-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .stat-val  { font-size: 19px; font-weight: 800; font-family: 'Space Grotesk', sans-serif; line-height: 1; }
+  .stat-lbl  { font-size: 9.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+
+  /* ── Toggle switch ── */
+  .toggle-wrap { display: flex; align-items: center; gap: 6px; }
+  .toggle      { position: relative; width: 32px; height: 18px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track { position: absolute; inset: 0; border-radius: 20px; background: var(--border); cursor: pointer; transition: background .2s; }
+  .toggle-track::after { content: ''; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .toggle input:checked ~ .toggle-track { background: var(--green); }
+  .toggle input:checked ~ .toggle-track::after { transform: translateX(14px); }
+  .toggle-lbl { font-size: 10px; font-weight: 600; color: var(--muted); }
+
+  /* ── Icon badge ── */
+  .icon-badge { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
+
+  /* ── Hierarchy indent ── */
+  .hier-indent { display: flex; align-items: center; gap: 5px; }
+  .hier-line   { color: var(--muted); font-size: 10px; opacity: .4; }
+  .hier-name   { font-weight: 600; font-size: 11px; }
+
+  /* ── Order badge ── */
+  .order-badge { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 5px; background: var(--surface2); border: 1px solid var(--border); font-size: 9.5px; font-weight: 700; color: var(--muted); }
+
+  /* ── Drag handle ── */
+  .drag-handle       { cursor: grab; color: var(--muted); font-size: 11px; padding: 0 3px; text-align: center; }
+  .drag-handle:active { cursor: grabbing; }
+  .dragging          { opacity: .4; background: rgba(14,165,233,.05) !important; }
+  .drag-over-row td:first-child { border-left: 3px solid var(--accent); }
+
+  /* ── Tree preview (live nav visualisation) ── */
+  .tree-preview { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; max-height: 460px; overflow-y: auto; }
+  .tree-node    { padding: 5px 7px; border-radius: 6px; display: flex; align-items: center; gap: 7px; cursor: pointer; transition: background .12s; margin: 2px 0; }
+  .tree-node:hover { background: var(--surface2); }
+  .tree-node.active { background: rgba(14,165,233,.1); border: 1px solid rgba(14,165,233,.2); }
+  .tree-node .tn-icon { width: 22px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 9px; flex-shrink: 0; }
+  .tree-node .tn-lbl  { font-size: 11px; font-weight: 600; color: var(--text); flex: 1; }
+  .tree-node .tn-badge { font-size: 8px; font-weight: 700; padding: 1px 5px; border-radius: 10px; }
+  .tree-children { margin-left: 16px; border-left: 2px solid var(--border); padding-left: 8px; }
+
+  /* ── Side panel (drawer) — same as spanel pattern in home-dashboard ── */
+  .panel-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.42); z-index: 400; opacity: 0; pointer-events: none; transition: opacity .24s; backdrop-filter: blur(3px); }
+  .panel-overlay.on { opacity: 1; pointer-events: all; }
+  .side-panel {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(540px, 96vw);
+    background: var(--surface); border-left: 1px solid var(--border);
+    box-shadow: -8px 0 40px rgba(0,0,0,.22);
+    z-index: 401; display: flex; flex-direction: column;
+    transform: translateX(110%); transition: transform .3s cubic-bezier(.22,.8,.32,1);
+  }
+  .side-panel.on { transform: translateX(0); }
+  .sp-hd {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, #1a3248, #0f2536);
+  }
+  .sp-ic { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .sp-tt { flex: 1; }
+  .sp-title { font-size: clamp(12px,13px,14px); color: #e2e8f0; font-weight: 800; }
+  .sp-sub   { font-size: clamp(9px,10px,11px); color: var(--muted); margin-top: 3px; font-weight: 600; }
+  .sp-close { width: 26px; height: 26px; border-radius: 7px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); cursor: pointer; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 13px; font-family: inherit; transition: all .2s; }
+  .sp-close:hover { background: rgba(239,68,68,.8); color: #fff; border-color: rgba(239,68,68,.4); }
+  .sp-body { flex: 1; overflow-y: auto; padding: 16px 18px 22px; }
+  .sp-footer { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+  /* ── Side-panel form sections ── */
+  .sp-section { font-size: 9px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin: 16px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+  .sp-section:first-child { margin-top: 0; }
+
+  /* ── Form controls (add to existing components.css form-* but local) ── */
+  .f-group    { margin-bottom: 12px; }
+  .f-label    { font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; display: block; }
+  .f-input, .f-select, .f-textarea {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px;
+    font-size: 12px; color: var(--text); font-family: var(--font); width: 100%;
+    transition: border-color var(--tr), box-shadow var(--tr);
+  }
+  .f-input:focus, .f-select:focus, .f-textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,165,233,.1); }
+  .f-textarea { resize: vertical; min-height: 68px; }
+  .f-row  { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .f-hint { font-size: 9.5px; color: var(--muted); margin-top: 3px; }
+
+  /* ── Icon picker ── */
+  .icon-search { position: relative; }
+  .icon-search i { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 10px; pointer-events: none; }
+  .icon-search input { padding-left: 28px; }
+  .icon-grid { display: grid; grid-template-columns: repeat(9,1fr); gap: 4px; margin-top: 7px; max-height: 140px; overflow-y: auto; border: 1px solid var(--border); border-radius: 7px; padding: 7px; background: var(--bg); }
+  .icon-opt  { width: 28px; height: 28px; border-radius: 5px; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; transition: all .15s; color: var(--muted); }
+  .icon-opt:hover, .icon-opt.sel { border-color: var(--accent); background: rgba(14,165,233,.1); color: var(--accent); }
+
+  /* ── Danger zone inside panel ── */
+  .danger-zone { background: rgba(239,68,68,.06); border: 1px solid rgba(239,68,68,.2); border-radius: 9px; padding: 12px; margin-top: 12px; display: none; }
+  .danger-zone.show { display: block; }
+
+  /* ── Application cards ── */
+  .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 12px; padding: 12px; }
+  .app-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 14px;
+    box-shadow: var(--sh); cursor: pointer;
+    transition: all .2s; position: relative; overflow: hidden;
+  }
+  .app-card:hover { transform: translateY(-3px); box-shadow: var(--sh2); border-color: var(--accent); }
+  .app-card .app-stripe { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .app-card .app-actions { position: absolute; top: 10px; right: 10px; display: flex; gap: 3px; opacity: 0; transition: opacity .15s; }
+  .app-card:hover .app-actions { opacity: 1; }
+  .app-code { font-size: 9px; font-weight: 700; font-family: monospace; color: var(--muted); background: var(--surface2); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); display: inline-block; margin-bottom: 7px; }
+  .app-name { font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 4px; font-family: 'Space Grotesk', sans-serif; }
+  .app-purpose { font-size: 10.5px; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
+  .app-stats { display: flex; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .app-stat     { text-align: center; flex: 1; }
+  .app-stat-val { font-size: 15px; font-weight: 800; font-family: 'Space Grotesk', sans-serif; }
+  .app-stat-lbl { font-size: 8.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 1px; }
+
+  /* ── Lifecycle badges ── */
+  .lc-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 20px; font-size: 9px; font-weight: 700; border: 1px solid; }
+  .lc-active     { background: rgba(34,197,94,.1);   color: #16a34a; border-color: rgba(34,197,94,.3); }
+  .lc-inactive   { background: rgba(100,116,139,.1); color: #64748b; border-color: rgba(100,116,139,.3); }
+  .lc-deprecated { background: rgba(245,158,11,.1);  color: #b45309; border-color: rgba(245,158,11,.3); }
+  .lc-beta       { background: rgba(147,51,234,.1);  color: #7c3aed; border-color: rgba(147,51,234,.3); }
+
+  /* ── Application detail modal ── */
+  .app-modal-ov  { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 600; opacity: 0; pointer-events: none; transition: opacity .2s; backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .app-modal-ov.on { opacity: 1; pointer-events: all; }
+  .app-modal { background: var(--surface); border-radius: 14px; width: 100%; max-width: 700px; max-height: 90vh; box-shadow: 0 24px 80px rgba(0,0,0,.28); display: flex; flex-direction: column; overflow: hidden; animation: panIn .22s ease; }
+  @keyframes panIn { from { transform: translateY(16px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+  .app-modal-hd { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: linear-gradient(135deg, #1a3248, #0f2536); flex-shrink: 0; }
+  .app-modal-title { font-size: 13px; font-weight: 800; color: #e2e8f0; flex: 1; }
+  .app-modal-body  { flex: 1; overflow-y: auto; padding: 18px; }
+
+  /* ── Audit log row ── */
+  .audit-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--border); transition: background .12s; }
+  .audit-row:hover { background: var(--tbl-hover); }
+  .audit-row:last-child { border-bottom: none; }
+  .audit-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+  .audit-meta { flex: 1; min-width: 0; }
+  .audit-action { font-size: 11px; font-weight: 700; color: var(--text); }
+  .audit-detail { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .audit-time   { font-size: 9.5px; color: var(--muted); white-space: nowrap; text-align: right; flex-shrink: 0; }
+  .audit-user   { display: flex; align-items: center; gap: 4px; font-size: 9.5px; color: var(--muted); margin-top: 3px; }
+  .audit-avatar { width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 7px; font-weight: 700; color: #fff; flex-shrink: 0; }
+
+  /* Audit action color chips */
+  .ac-CREATE     { background: rgba(34,197,94,.15);   color: #16a34a; }
+  .ac-UPDATE     { background: rgba(14,165,233,.15);  color: #0369a1; }
+  .ac-DELETE     { background: rgba(239,68,68,.15);   color: #dc2626; }
+  .ac-ACTIVATE   { background: rgba(34,197,94,.1);    color: #16a34a; }
+  .ac-DEACTIVATE { background: rgba(100,116,139,.12); color: #475569; }
+  .ac-CLONE      { background: rgba(147,51,234,.12);  color: #7c3aed; }
+
+  /* ── Mini KPI row ── */
+  .mini-kpi-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+  .mini-kpi-card  { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+  .mkc-lbl { font-size: 9px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 3px; }
+  .mkc-val { font-size: 17px; font-weight: 800; font-family: 'Space Grotesk', sans-serif; }
+
+  /* ── App selector dropdown ── */
+  .app-selector   { position: relative; }
+  .app-sel-btn    { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); cursor: pointer; font-size: 11px; font-weight: 600; color: var(--text); transition: all .15s; min-width: 165px; font-family: inherit; }
+  .app-sel-btn:hover { border-color: var(--accent); }
+  .app-sel-dot    { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .app-sel-label  { flex: 1; }
+  .app-dropdown   { position: absolute; top: calc(100% + 4px); left: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; box-shadow: var(--sh2); z-index: 50; min-width: 230px; max-height: 280px; overflow-y: auto; display: none; }
+  .app-dropdown.on { display: block; }
+  .add-item       { display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; transition: background .12s; font-size: 11px; }
+  .add-item:hover { background: var(--tbl-hover); }
+  .add-item.selected { background: rgba(14,165,233,.08); color: var(--accent); }
+  .add-dot        { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Dash grid aliases (page-level) ── */
+  .dash-grid      { display: grid; gap: 14px; margin-bottom: 14px; }
+  .g-1col         { grid-template-columns: 1fr; }
+  .g-2col         { grid-template-columns: 1fr 1fr; }
+  .g-60-40        { grid-template-columns: 6fr 4fr; }
+  .g-70-30        { grid-template-columns: 7fr 3fr; }
+  .g-80-20        { grid-template-columns: 8fr 2fr; }
+
+  @media (max-width: 1100px) { .g-2col, .g-60-40 { grid-template-columns: 1fr; } }
+
+  /* ── Glass-theme cell shimmer pass-through ── */
+  [data-theme^="glass"] .app-card { background: var(--surface) !important; backdrop-filter: blur(22px) saturate(180%); border: 1px solid var(--border) !important; }
+
+  /* ── Theme picker (copied from home-dashboard, full 16-theme support) ── */
+  .theme-picker-overlay { position: fixed; inset: 0; z-index: 700; background: rgba(0,0,0,.35); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .theme-picker-overlay.on { opacity: 1; pointer-events: all; }
+  .theme-picker-panel  { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; background: var(--surface); border-left: 1px solid var(--border); box-shadow: -8px 0 32px rgba(0,0,0,.2); z-index: 800; transform: translateX(100%); transition: transform .28s cubic-bezier(.4,0,.2,1); display: flex; flex-direction: column; overflow: hidden; }
+  .theme-picker-panel.on { transform: translateX(0); }
+  .tp-hd       { display: flex; align-items: center; gap: 10px; padding: 16px 18px 14px; border-bottom: 1px solid var(--border); background: var(--surface2); flex-shrink: 0; }
+  .tp-hd-ic    { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg,#6366f1,#ec4899); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; flex-shrink: 0; }
+  .tp-hd-title { font-size: 13px; font-weight: 800; color: var(--text); }
+  .tp-hd-sub   { font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .tp-close    { margin-left: auto; width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; transition: var(--tr); }
+  .tp-close:hover { background: var(--red); color: #fff; border-color: var(--red); }
+  .tp-body    { flex: 1; overflow-y: auto; padding: 16px 18px 20px; }
+  .tp-footer  { padding: 12px 18px; border-top: 1px solid var(--border); font-size: 10px; color: var(--muted); text-align: center; flex-shrink: 0; }
+  .tp-sec-lbl { font-size: 9px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 14px 0 8px; }
+  .tp-sec-lbl:first-child { margin-top: 0; }
+  .tp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .theme-card { border-radius: 12px; border: 2px solid transparent; cursor: pointer; overflow: hidden; transition: transform .15s, border-color .15s, box-shadow .15s; position: relative; }
+  .theme-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  .theme-card.active { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(99,102,241,.25); }
+  .theme-card.active::after { content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; top: 6px; right: 7px; font-size: 10px; color: #fff; background: var(--accent); border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .theme-preview { height: 70px; display: flex; flex-direction: column; gap: 4px; padding: 8px; position: relative; overflow: hidden; }
+  .tp-topbar  { height: 8px; border-radius: 3px; opacity: .9; }
+  .tp-row     { display: flex; gap: 3px; }
+  .tp-sidebar { width: 18px; border-radius: 3px; flex-shrink: 0; opacity: .9; }
+  .tp-card    { flex: 1; border-radius: 3px; opacity: .85; }
+  .tp-card2   { flex: 1.5; border-radius: 3px; opacity: .7; }
+  .tp-badge   { width: 22px; height: 5px; border-radius: 10px; }
+  .theme-card-label { padding: 6px 8px 7px; font-size: 10px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
+  .theme-card-label span { font-size: 9px; font-weight: 600; opacity: .7; margin-left: auto; }
+
+  /* ── Notification dot ── */
+  .notif-dot { width: 7px; height: 7px; background: var(--red); border-radius: 50%; position: absolute; top: 4px; right: 4px; border: 1.5px solid var(--topbar-bg); }
+
+  /* code tag inline */
+  code.ctag { font-size: 9.5px; background: var(--surface2); padding: 1px 5px; border-radius: 4px; color: var(--accent); border: 1px solid var(--border); font-family: monospace; }
+  </style>
+</head>
+
+<body data-page="setting-menus">
+
+<!-- ══════════════════════════════════════════════════════════
+     THEME PICKER PANEL  (same structure as home-dashboard)
+══════════════════════════════════════════════════════════ -->
+<div class="theme-picker-overlay" id="themePickerOverlay" onclick="ThemePicker.close()"></div>
+<div class="theme-picker-panel" id="themePickerPanel">
+  <div class="tp-hd">
+    <div class="tp-hd-ic"><i class="fa-solid fa-palette"></i></div>
+    <div>
+      <div class="tp-hd-title">Theme &amp; Appearance</div>
+      <div class="tp-hd-sub">Choose your preferred visual style</div>
+    </div>
+    <button class="tp-close" onclick="ThemePicker.close()"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="tp-body" id="themePickerBody"></div>
+  <div class="tp-footer"><i class="fa-solid fa-circle-info"></i> Theme preference saved automatically</div>
+</div>
+
+<!-- Loading overlay -->
+<div id="appOverlay">
+  <div class="ov-spinner"></div>
+  <div class="ov-text">Loading Menu Configuration…</div>
+</div>
+
+<!-- Panel overlay + drawer -->
+<div class="panel-overlay" id="panelOv" onclick="Panel.close()"></div>
+<div class="side-panel" id="sidePanel">
+  <div class="sp-hd">
+    <div class="sp-ic" id="spIc"></div>
+    <div class="sp-tt">
+      <div class="sp-title" id="spTitle">Panel</div>
+      <div class="sp-sub"  id="spSub"></div>
+    </div>
+    <button class="sp-close" onclick="Panel.close()"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="sp-body"   id="spBody"></div>
+  <div class="sp-footer" id="spFooter"></div>
+</div>
+
+<!-- Application detail modal -->
+<div class="app-modal-ov" id="appModalOv" onclick="if(event.target===this)AppModal.close()">
+  <div class="app-modal">
+    <div class="app-modal-hd">
+      <div style="width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px" id="appModalIc"></div>
+      <span class="app-modal-title" id="appModalTitle">Application</span>
+      <button class="modal-close" onclick="AppModal.close()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="app-modal-body" id="appModalBody"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     APP SHELL
+════════════════════════════════════════════ -->
+<div id="appShell">
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fa-solid fa-chart-line fa-beat-fade"></i></div>
+      <div class="logo-text">
+        <span class="lt-name">eReport Analytics</span>
+        <span class="lt-sub">Business Intelligence Hub</span>
+      </div>
+      <button class="sidebar-toggle" id="MenuToggleBar" onclick="toggleSidebar()">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+    </div>
+    <nav class="sidebar-nav">
+      <ul class="nav" id="menuContainer"></ul>
+    </nav>
+    <div class="sidebar-footer" id="menuFooterContainer"></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <div class="breadcrumb">
+          <span>Admin</span><span class="bc-sep">/</span>
+          <span class="bc-cur">Menu &amp; Application Management</span>
+        </div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-date" id="tbDateChip"></div>
+        <button class="tb-btn" onclick="ThemePicker.open()" title="Theme"><i class="fa-solid fa-palette"></i></button>
+        <button class="tb-btn" style="position:relative" title="Notifications">
+          <i class="fa-regular fa-bell"></i><span class="notif-dot"></span>
+        </button>
+        <button class="tb-btn" onclick="goHome()" title="Home"><i class="fa-solid fa-house"></i></button>
+        <div class="tb-div"></div>
+        <div class="tb-avatar" id="userAvatar"></div>
+      </div>
+    </header>
+
+    <!-- ══════════════ PAGE CONTENT ══════════════ -->
+    <div class="page-content">
+
+      <!-- TOP TABS + ACTION ROW -->
+      <div style="display:flex;align-items:center;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px">
+        <button class="page-tab on"  id="ptMenu"  onclick="Page.switchTab('menu',this)"><i class="fa-solid fa-bars"></i>Menu Management</button>
+        <button class="page-tab"     id="ptApp"   onclick="Page.switchTab('app',this)"><i class="fa-solid fa-desktop"></i>Applications</button>
+        <button class="page-tab"     id="ptAudit" onclick="Page.switchTab('audit',this)"><i class="fa-solid fa-clock-rotate-left"></i>Audit Log</button>
+        <div style="flex:1"></div>
+        <div style="display:flex;align-items:center;gap:6px;padding-bottom:4px">
+          <button class="btn-primary" id="primaryAddBtn" onclick="Page.onAdd()" style="font-size:10.5px;padding:7px 13px"><i class="fa-solid fa-plus"></i><span id="addBtnLbl">Add Menu</span></button>
+          <button class="btn-secondary" onclick="exportExcel()" style="font-size:10.5px;padding:6px 11px" title="Export to Excel"><i class="fa-solid fa-file-excel" style="color:var(--green)"></i>Export</button>
+        </div>
+      </div>
+
+      <!-- STATS STRIP -->
+      <div class="stat-strip" id="statStrip"></div>
+
+      <!-- ════════ MENU TAB ════════ -->
+      <div id="tabMenu">
+        <div class="section-head" style="margin-bottom:12px">
+          <span class="section-title"><i class="fa-solid fa-bars" style="color:var(--accent)"></i>Navigation Menus</span>
+          <span class="section-tag">[Click row to edit · Drag to reorder]</span>
+          <div class="section-line"></div>
+          <!-- Application filter -->
+          <div class="app-selector" id="menuAppSel">
+            <button class="app-sel-btn" onclick="AppDropdown.toggle('menuAppSel')">
+              <span class="app-sel-dot" id="menuAppDot" style="background:#94a3b8"></span>
+              <span class="app-sel-label" id="menuAppLbl">All Applications</span>
+              <i class="fa-solid fa-chevron-down" style="font-size:9px;color:var(--muted)"></i>
+            </button>
+            <div class="app-dropdown" id="menuAppDd"></div>
+          </div>
+        </div>
+
+        <div class="dash-grid g-70-30">
+          <!-- Menu table -->
+          <div class="cell">
+            <div class="cell-header">
+              <div class="cell-actions">
+                <button class="act-btn" onclick="MenuMgr.expandAll()"  title="Expand All"><i class="fa-solid fa-expand"></i></button>
+                <button class="act-btn" onclick="MenuMgr.collapseAll()" title="Collapse All"><i class="fa-solid fa-compress"></i></button>
+              </div>
+              <div class="cell-title"><span class="ct-dot"></span>Menu Items</div>
+              <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input id="tblSearch" placeholder="Search menus…" oninput="MenuMgr.filter(this.value)">
+              </div>
+              <div class="tab-grp">
+                <button class="tab-btn active" onclick="MenuMgr.filterSection('all',this)">All</button>
+                <button class="tab-btn" onclick="MenuMgr.filterSection('Dashboards',this)">Dashboard</button>
+                <button class="tab-btn" onclick="MenuMgr.filterSection('Analytics',this)">Analytics</button>
+                <button class="tab-btn" onclick="MenuMgr.filterSection('Report',this)">Report</button>
+                <button class="tab-btn" onclick="MenuMgr.filterSection('Admin',this)">Admin</button>
+              </div>
+            </div>
+            <div class="cell-body" style="padding:0;overflow-x:auto">
+              <table class="tisco-tbl" id="menuTbl">
+                <thead><tr>
+                  <th style="width:22px"></th>
+                  <th style="width:28px">#</th>
+                  <th>Menu Item</th>
+                  <th>Application</th>
+                  <th>Section</th>
+                  <th>Parent</th>
+                  <th style="text-align:center">Ord</th>
+                  <th>Badge</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr></thead>
+                <tbody id="menuTblBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <!-- Live tree preview -->
+          <div class="cell">
+            <div class="cell-header">
+              <div class="cell-title"><span class="ct-dot" style="background:var(--green)"></span>Live Navigation Preview</div>
+              <span style="font-size:9.5px;color:var(--muted)">Real-time structure</span>
+            </div>
+            <div class="cell-body" style="padding:12px">
+              <div class="tree-preview" id="treePreview"></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /tabMenu -->
+
+      <!-- ════════ APPLICATION TAB ════════ -->
+      <div id="tabApp" style="display:none">
+        <div class="section-head" style="margin-bottom:12px">
+          <span class="section-title"><i class="fa-solid fa-desktop" style="color:var(--purple)"></i>Applications</span>
+          <span class="section-tag">[Manage application lifecycle · Applications are required before menus]</span>
+          <div class="section-line"></div>
+          <div class="tab-grp">
+            <button class="tab-btn active" onclick="AppMgr.filterStatus('all',this)">All</button>
+            <button class="tab-btn" onclick="AppMgr.filterStatus('Active',this)">Active</button>
+            <button class="tab-btn" onclick="AppMgr.filterStatus('Beta',this)">Beta</button>
+            <button class="tab-btn" onclick="AppMgr.filterStatus('Inactive',this)">Inactive</button>
+            <button class="tab-btn" onclick="AppMgr.filterStatus('Deprecated',this)">Deprecated</button>
+          </div>
+        </div>
+        <div id="appGrid"></div>
+      </div><!-- /tabApp -->
+
+      <!-- ════════ AUDIT LOG TAB ════════ -->
+      <div id="tabAudit" style="display:none">
+        <div class="section-head" style="margin-bottom:12px">
+          <span class="section-title"><i class="fa-solid fa-clock-rotate-left" style="color:var(--amber)"></i>Audit Log</span>
+          <span class="section-tag">[Full change history · Applications + Menus]</span>
+          <div class="section-line"></div>
+          <button class="act-btn" onclick="AuditLog.exportXlsx()" title="Export Excel"><i class="fa-solid fa-file-excel" style="color:var(--green)"></i></button>
+          <button class="act-btn" onclick="AuditLog.printPdf()"   title="Print / PDF"><i class="fa-solid fa-file-pdf"  style="color:var(--red)"></i></button>
+        </div>
+
+        <!-- Audit mini KPIs -->
+        <div class="mini-kpi-strip" id="auditKpis"></div>
+
+        <div class="cell">
+          <!-- Filter bar -->
+          <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface2);border-bottom:1px solid var(--border);flex-wrap:wrap">
+            <select class="f-input" id="afAction"  onchange="AuditLog.apply()" style="width:120px;font-size:10.5px;padding:4px 7px">
+              <option value="">All Actions</option>
+              <option>CREATE</option><option>UPDATE</option><option>DELETE</option>
+              <option>ACTIVATE</option><option>DEACTIVATE</option><option>CLONE</option>
+            </select>
+            <select class="f-input" id="afEntity"  onchange="AuditLog.apply()" style="width:130px;font-size:10.5px;padding:4px 7px">
+              <option value="">All Entities</option>
+              <option value="APPLICATION">Application</option>
+              <option value="MENU">Menu</option>
+            </select>
+            <select class="f-input" id="afApp"     onchange="AuditLog.apply()" style="width:165px;font-size:10.5px;padding:4px 7px">
+              <option value="">All Applications</option>
+            </select>
+            <select class="f-input" id="afUser"    onchange="AuditLog.apply()" style="width:140px;font-size:10.5px;padding:4px 7px">
+              <option value="">All Users</option>
+              <option value="admin">Admin User</option>
+              <option value="jdoe">John Doe</option>
+              <option value="fali">Fatima Ali</option>
+            </select>
+            <label style="font-size:9.5px;font-weight:600;color:var(--muted)">From</label>
+            <input type="date" class="f-input" id="afFrom" onchange="AuditLog.apply()" style="width:135px;font-size:10.5px;padding:4px 7px">
+            <label style="font-size:9.5px;font-weight:600;color:var(--muted)">To</label>
+            <input type="date" class="f-input" id="afTo"   onchange="AuditLog.apply()" style="width:135px;font-size:10.5px;padding:4px 7px">
+            <button class="btn-secondary" onclick="AuditLog.clear()" style="font-size:10px;padding:4px 10px"><i class="fa-solid fa-xmark"></i> Clear</button>
+          </div>
+          <div class="cell-body" id="auditBody" style="padding:0;max-height:460px;overflow-y:auto"></div>
+        </div>
+      </div><!-- /tabAudit -->
+
+    </div><!-- /page-content -->
+  </div><!-- /main -->
+</div><!-- /appShell -->
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+<!-- ════════════════ SCRIPTS ════════════════ -->
+<!-- Shared scripts — same load order as home-dashboard.html -->
+<script src="./js/util/tippy/popper.min.js"></script>
+<script src="./js/util/tippy/tippy.umd.min.js"></script>
+<script src="./js/util/SheetJS/xlsx.full.min.js"></script>
+<script src="./js/session-manager.js"></script>
+<script src="./js/utilities.js"></script>
+<script src="./js/menu.js"></script>
+
+<script>
+'use strict';
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 1 — CONSTANTS & SECTION COLOURS
+═══════════════════════════════════════════════════════════════════════ */
+const SEC_CLR = { Dashboards:'#0ea5e9', Analytics:'#9333ea', Admin:'#f59e0b', Reports:'#22c55e' };
+const MONTHS  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 2 — SAMPLE DATA
+   In production, replace with ApiService.get('/api/admin/applications')
+   and ApiService.get('/api/admin/menus') calls.
+═══════════════════════════════════════════════════════════════════════ */
+let APPS = [
+  { id:1, code:'APP-ETISCO', name:'eTisco', purpose:'Executive management dashboard for Tasheelat Insurance. Provides real-time KPIs, policy analytics, and staff performance tracking.', status:'Active', color:'#0ea5e9', icon:'fa-chart-line', createdBy:'admin', createdAt:'2024-01-15T09:00:00', updatedBy:'admin', updatedAt:'2025-03-10T14:22:00', version:'2.4', url:'home-dashboard.html' },
+  { id:2, code:'APP-ORION',  name:'ORION Purchase System', purpose:'Procurement and vendor management system for tracking purchase orders, vendor evaluations, and budget utilization.', status:'Active', color:'#9333ea', icon:'fa-shopping-cart', createdBy:'jdoe', createdAt:'2024-06-01T10:00:00', updatedBy:'fali', updatedAt:'2025-06-20T11:00:00', version:'1.2', url:'orion.html' },
+  { id:3, code:'APP-SAHEL',  name:'Sahel Mobile App', purpose:'Customer-facing mobile application for policy self-service, renewals, and claims submission.', status:'Beta', color:'#22c55e', icon:'fa-mobile-screen', createdBy:'admin', createdAt:'2024-09-01T08:00:00', updatedBy:'admin', updatedAt:'2025-12-01T09:00:00', version:'0.9-beta', url:'sahel.html' },
+  { id:4, code:'APP-LEGACY', name:'Legacy Portal', purpose:'Original web portal — being phased out. Read-only access maintained for historical data retrieval only.', status:'Deprecated', color:'#f59e0b', icon:'fa-archive', createdBy:'admin', createdAt:'2020-01-01T00:00:00', updatedBy:'admin', updatedAt:'2024-01-01T00:00:00', version:'1.0', url:'legacy.html' },
+  { id:5, code:'APP-HR',     name:'HR Connect', purpose:'Human resources platform covering employee records, leave management, payroll integration, and performance reviews.', status:'Inactive', color:'#ec4899', icon:'fa-users', createdBy:'fali', createdAt:'2025-01-10T08:30:00', updatedBy:'fali', updatedAt:'2025-08-01T10:00:00', version:'1.0', url:'hr.html' },
+];
+let _nextAppId = 6;
+
+let MENUS = [
+  {id:1,  appId:1, pageId:'home',            label:'Home',           icon:'fa-house',         section:'Dashboards', parentId:null, order:10, badge:null,   active:true,  link:'home-dashboard.html'},
+  {id:2,  appId:1, pageId:'staff',           label:'Staff',          icon:'fa-users',         section:'Dashboards', parentId:null, order:20, badge:null,   active:true,  link:'staff-dashboard.html'},
+  {id:3,  appId:1, pageId:'products',        label:'Products',       icon:'fa-shield-halved', section:'Dashboards', parentId:null, order:30, badge:null,   active:true,  link:'products-dashboard.html'},
+  {id:4,  appId:1, pageId:'branches',        label:'Branches',       icon:'fa-code-branch',   section:'Dashboards', parentId:null, order:40, badge:null,   active:true,  link:'branches-dashboard.html'},
+  {id:5,  appId:1, pageId:'partners',        label:'Partners',       icon:'fa-handshake',     section:'Dashboards', parentId:null, order:50, badge:null,   active:true,  link:'partners-dashboard.html'},
+  {id:6,  appId:1, pageId:'budget',          label:'Budget',         icon:'fa-wallet',        section:'Analytics',  parentId:null, order:10, badge:null,   active:true,  link:'budget-dashboard.html'},
+  {id:7,  appId:1, pageId:'campaign',        label:'Campaigns',      icon:'fa-bullhorn',      section:'Analytics',  parentId:null, order:20, badge:'New',  active:true,  link:'campaign-dashboard.html'},
+  {id:8,  appId:1, pageId:'settings',        label:'Settings',       icon:'fa-gear',          section:'Admin',      parentId:null, order:10, badge:null,   active:true,  link:null},
+  {id:9,  appId:1, pageId:'settings-users',  label:'User Master',    icon:'fa-user-gear',     section:'Admin',      parentId:8,    order:10, badge:null,   active:true,  link:'settings-users.html'},
+  {id:10, appId:1, pageId:'settings-menus',  label:'Menu Master',    icon:'fa-bars-staggered',section:'Admin',      parentId:8,    order:20, badge:null,   active:true,  link:'setting-menus.html'},
+  {id:11, appId:1, pageId:'settings-roles',  label:'Roles & Access', icon:'fa-lock',          section:'Admin',      parentId:8,    order:30, badge:null,   active:true,  link:'settings-roles.html'},
+  {id:12, appId:2, pageId:'orion-dashboard', label:'Dashboard',      icon:'fa-chart-bar',     section:'Dashboards', parentId:null, order:10, badge:null,   active:true,  link:'orion-dash.html'},
+  {id:13, appId:2, pageId:'orion-po',        label:'Purchase Orders',icon:'fa-file-invoice',  section:'Dashboards', parentId:null, order:20, badge:null,   active:true,  link:'orion-po.html'},
+  {id:14, appId:2, pageId:'orion-vendors',   label:'Vendors',        icon:'fa-building',      section:'Analytics',  parentId:null, order:10, badge:null,   active:true,  link:'orion-vendors.html'},
+  {id:15, appId:3, pageId:'sahel-home',      label:'Home',           icon:'fa-house',         section:'Dashboards', parentId:null, order:10, badge:'Beta', active:true,  link:'sahel-home.html'},
+  {id:16, appId:3, pageId:'sahel-claims',    label:'Claims',         icon:'fa-shield',        section:'Dashboards', parentId:null, order:20, badge:'Beta', active:true,  link:'sahel-claims.html'},
+];
+let _nextMenuId = 17;
+
+let AUDIT = [
+  {id:1,  action:'CREATE',     entity:'APPLICATION', name:'eTisco',               appId:1, userId:'admin', userName:'Admin User', ts:'2024-01-15T09:00:00', detail:'Application created with code APP-ETISCO', diff:null},
+  {id:2,  action:'CREATE',     entity:'MENU',        name:'Home',                 appId:1, userId:'admin', userName:'Admin User', ts:'2024-01-15T09:05:00', detail:'Menu "Home" created for eTisco', diff:null},
+  {id:3,  action:'CREATE',     entity:'MENU',        name:'Staff',                appId:1, userId:'admin', userName:'Admin User', ts:'2024-01-15T09:06:00', detail:'Menu "Staff" created', diff:null},
+  {id:4,  action:'UPDATE',     entity:'APPLICATION', name:'eTisco',               appId:1, userId:'admin', userName:'Admin User', ts:'2025-03-10T14:22:00', detail:'Version updated to 2.4', diff:{from:'2.3',to:'2.4'}},
+  {id:5,  action:'CREATE',     entity:'APPLICATION', name:'ORION Purchase System',appId:2, userId:'jdoe',  userName:'John Doe',   ts:'2024-06-01T10:00:00', detail:'Application created with code APP-ORION', diff:null},
+  {id:6,  action:'CREATE',     entity:'MENU',        name:'Purchase Orders',      appId:2, userId:'jdoe',  userName:'John Doe',   ts:'2024-06-01T10:10:00', detail:'Menu "Purchase Orders" created for ORION', diff:null},
+  {id:7,  action:'ACTIVATE',   entity:'MENU',        name:'Campaigns',            appId:1, userId:'admin', userName:'Admin User', ts:'2025-01-20T11:00:00', detail:'Menu item activated', diff:null},
+  {id:8,  action:'UPDATE',     entity:'MENU',        name:'Budget',               appId:1, userId:'fali',  userName:'Fatima Ali', ts:'2025-04-05T09:30:00', detail:'Icon changed from fa-money to fa-wallet', diff:{from:'fa-money',to:'fa-wallet'}},
+  {id:9,  action:'CREATE',     entity:'APPLICATION', name:'Sahel Mobile App',     appId:3, userId:'admin', userName:'Admin User', ts:'2024-09-01T08:00:00', detail:'Beta application created', diff:null},
+  {id:10, action:'DEACTIVATE', entity:'APPLICATION', name:'Legacy Portal',        appId:4, userId:'admin', userName:'Admin User', ts:'2024-01-01T00:00:00', detail:'Application deprecated', diff:null},
+  {id:11, action:'CLONE',      entity:'MENU',        name:'Home (Copy)',           appId:1, userId:'jdoe',  userName:'John Doe',   ts:'2025-06-15T14:00:00', detail:'Menu cloned from "Home"', diff:null},
+  {id:12, action:'UPDATE',     entity:'APPLICATION', name:'ORION Purchase System',appId:2, userId:'fali',  userName:'Fatima Ali', ts:'2025-06-20T11:00:00', detail:'Purpose description updated', diff:null},
+  {id:13, action:'CREATE',     entity:'MENU',        name:'Vendors',              appId:2, userId:'fali',  userName:'Fatima Ali', ts:'2025-07-01T10:00:00', detail:'New menu item added to ORION', diff:null},
+  {id:14, action:'DELETE',     entity:'MENU',        name:'Reports (old)',         appId:1, userId:'admin', userName:'Admin User', ts:'2025-08-10T16:00:00', detail:'Obsolete menu item removed', diff:null},
+  {id:15, action:'UPDATE',     entity:'MENU',        name:'Campaigns',            appId:1, userId:'admin', userName:'Admin User', ts:'2025-09-01T09:00:00', detail:'Badge updated to "New"', diff:{from:'Beta',to:'New'}},
+];
+let _nextAuditId = 16;
+
+function _pushAudit(action, entity, name, appId, detail, diff=null) {
+  AUDIT.unshift({ id:_nextAuditId++, action, entity, name, appId,
+    userId:'admin', userName:'Admin User', ts:new Date().toISOString(), detail, diff });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 3 — UTILITY HELPERS
+═══════════════════════════════════════════════════════════════════════ */
+function fmtDate(d) { return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function fmtDateS(d){ return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+function genCode()  { return 'APP-' + Math.random().toString(36).slice(2,7).toUpperCase(); }
+
+function toast(type, msg) {
+  const icons = {success:'fa-circle-check',error:'fa-circle-xmark',warning:'fa-triangle-exclamation',info:'fa-circle-info'};
+  let c = document.getElementById('toastContainer');
+  const t = document.createElement('div'); t.className = `toast ${type}`;
+  t.innerHTML = `<i class="fa-solid ${icons[type]} toast-icon"></i><span class="toast-msg">${msg}</span><i class="fa-solid fa-xmark toast-close" onclick="this.closest('.toast').remove()"></i>`;
+  c.appendChild(t);
+  setTimeout(()=>{ t.classList.add('removing'); setTimeout(()=>t.remove(),300); }, 4000);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 4 — ICON PICKER
+═══════════════════════════════════════════════════════════════════════ */
+const ICON_LIST = [
+  'fa-house','fa-bars','fa-list','fa-table','fa-layer-group','fa-sliders','fa-toggle-on',
+  'fa-user','fa-user-tie','fa-user-gear','fa-users','fa-id-badge',
+  'fa-lock','fa-unlock','fa-key','fa-shield','fa-shield-halved','fa-fingerprint',
+  'fa-chart-line','fa-chart-pie','fa-chart-bar','fa-chart-column','fa-chart-area','fa-arrow-trend-up',
+  'fa-wallet','fa-credit-card','fa-coins','fa-sack-dollar','fa-money-bill','fa-percent','fa-receipt',
+  'fa-file','fa-file-lines','fa-file-invoice','fa-file-excel','fa-file-pdf','fa-database','fa-folder','fa-archive',
+  'fa-envelope','fa-phone','fa-message','fa-headset','fa-bell',
+  'fa-gear','fa-gears','fa-wrench','fa-server','fa-desktop','fa-laptop','fa-mobile-screen',
+  'fa-building','fa-sitemap','fa-briefcase','fa-handshake','fa-globe','fa-map','fa-compass',
+  'fa-check','fa-xmark','fa-plus','fa-pen','fa-trash','fa-download','fa-upload','fa-eye',
+  'fa-star','fa-bookmark','fa-flag','fa-tag','fa-bolt','fa-fire','fa-rocket','fa-trophy',
+  'fa-shopping-cart','fa-code-branch','fa-bars-staggered','fa-desktop','fa-bullhorn',
+];
+
+const IconPicker = {
+  _el: null,
+  render(list) {
+    const g = document.getElementById('iconGrid'); if(!g) return;
+    g.innerHTML = (list||ICON_LIST).map(ic=>`<div class="icon-opt" onclick="IconPicker.sel('${ic}')" title="${ic}"><i class="fa-solid ${ic}"></i></div>`).join('');
+    this._sync();
+  },
+  sel(ic) {
+    const f = document.getElementById('fIcon'); if(f) f.value = ic;
+    this._sync(); this.preview();
+  },
+  preview() {
+    const v = document.getElementById('fIcon')?.value?.trim()||'fa-square';
+    const p = document.getElementById('iconPreview'); if(p) p.innerHTML = `<i class="fa-solid ${v}"></i>`;
+  },
+  _sync() {
+    const v = document.getElementById('fIcon')?.value?.trim();
+    document.querySelectorAll('.icon-opt').forEach(el => el.classList.toggle('sel', el.querySelector('i')?.className?.includes(v)));
+  },
+  filter(q) { this.render(ICON_LIST.filter(i=>i.includes(q.toLowerCase()))); }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 5 — APPLICATION DROPDOWN (filter menus by app)
+═══════════════════════════════════════════════════════════════════════ */
+let _menuAppFilter = null; // null = all apps
+
+const AppDropdown = {
+  toggle(selId) {
+    const dd = document.getElementById('menuAppDd'); dd?.classList.toggle('on');
+  },
+  build() {
+    const dd = document.getElementById('menuAppDd'); if(!dd) return;
+    dd.innerHTML = `<div class="add-item selected" onclick="AppDropdown.select(null,'All Applications','#94a3b8')">
+      <span class="add-dot" style="background:#94a3b8"></span>All Applications</div>` +
+      APPS.map(a => `<div class="add-item" onclick="AppDropdown.select(${a.id},'${a.name}','${a.color}')">
+        <span class="add-dot" style="background:${a.color}"></span>${a.name}
+        <code class="ctag" style="margin-left:auto">${a.code}</code></div>`).join('');
+  },
+  select(id, label, color) {
+    _menuAppFilter = id;
+    document.getElementById('menuAppDot').style.background = color;
+    document.getElementById('menuAppLbl').textContent = label;
+    document.getElementById('menuAppDd').classList.remove('on');
+    // sync selected state
+    document.querySelectorAll('#menuAppDd .add-item').forEach(el=>el.classList.remove('selected'));
+    event.currentTarget.classList.add('selected');
+    MenuMgr.render(); renderTree();
+  }
+};
+document.addEventListener('click', e => {
+  if (!e.target.closest('.app-selector')) document.querySelectorAll('.app-dropdown.on').forEach(d=>d.classList.remove('on'));
+});
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 6 — PAGE TAB SWITCHER
+═══════════════════════════════════════════════════════════════════════ */
+let _curTab = 'menu';
+const Page = {
+  switchTab(tab, btn) {
+    _curTab = tab;
+    document.querySelectorAll('.page-tab').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    document.getElementById('tabMenu').style.display  = tab==='menu'  ? '' : 'none';
+    document.getElementById('tabApp').style.display   = tab==='app'   ? '' : 'none';
+    document.getElementById('tabAudit').style.display = tab==='audit' ? '' : 'none';
+    const ab = document.getElementById('primaryAddBtn');
+    const lbl = document.getElementById('addBtnLbl');
+    if (tab==='audit') { ab.style.display='none'; }
+    else { ab.style.display=''; lbl.textContent = tab==='app' ? 'New Application' : 'Add Menu'; }
+    if (tab==='app')   AppMgr.render();
+    if (tab==='audit') AuditLog.init();
+    renderStats();
+  },
+  onAdd() {
+    if (_curTab==='menu') Panel.openMenu(null);
+    else if (_curTab==='app') Panel.openApp(null);
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 7 — STATS STRIP
+═══════════════════════════════════════════════════════════════════════ */
+function renderStats() {
+  const defs = [
+    {ic:'fa-desktop',     col:var_('--purple'), val:APPS.length,                           lbl:'Applications'},
+    {ic:'fa-check',      col:var_('--green'),  val:APPS.filter(a=>a.status==='Active').length, lbl:'Active Apps'},
+    {ic:'fa-bars',       col:var_('--accent'), val:MENUS.length,                          lbl:'Total Menus'},
+    {ic:'fa-toggle-on',  col:var_('--teal'),   val:MENUS.filter(m=>m.active).length,      lbl:'Active Menus'},
+    {ic:'fa-clock-rotate-left', col:var_('--amber'), val:AUDIT.length,                    lbl:'Audit Entries'},
+  ];
+  document.getElementById('statStrip').innerHTML = defs.map(d=>`
+    <div class="stat-card">
+      <div class="stat-icon" style="background:${d.col}18;color:${d.col}"><i class="fa-solid ${d.ic}"></i></div>
+      <div><div class="stat-val" style="color:${d.col}">${d.val}</div><div class="stat-lbl">${d.lbl}</div></div>
+    </div>`).join('');
+}
+function var_(k) { return getComputedStyle(document.documentElement).getPropertyValue(k).trim(); }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 8 — SIDE PANEL (add / edit Application and Menu)
+═══════════════════════════════════════════════════════════════════════ */
+let _editAppId  = null;
+let _editMenuId = null;
+
+const Panel = {
+  close() {
+    document.getElementById('panelOv').classList.remove('on');
+    document.getElementById('sidePanel').classList.remove('on');
+    _editAppId = null; _editMenuId = null;
+  },
+  _open() {
+    document.getElementById('panelOv').classList.add('on');
+    document.getElementById('sidePanel').classList.add('on');
+  },
+
+  /* ── Application panel ── */
+  openApp(id) {
+    _editAppId = id;
+    const a = id ? APPS.find(x=>x.id===id) : null;
+    const spIc = document.getElementById('spIc');
+    spIc.style.cssText = 'background:rgba(147,51,234,.2);color:#a855f7';
+    spIc.innerHTML = '<i class="fa-solid fa-desktop"></i>';
+    document.getElementById('spTitle').textContent = id ? 'Edit Application' : 'New Application';
+    document.getElementById('spSub').textContent   = id ? a?.name : 'Create a new root application';
+
+    const statOpts = ['Active','Beta','Inactive','Deprecated'].map(s=>`<option ${a?.status===s?'selected':''}>${s}</option>`).join('');
+    document.getElementById('spBody').innerHTML = `
+      <input type="hidden" id="fAppId" value="${a?.id||''}">
+      <div class="sp-section">Identity</div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Application Code</label>
+          <input class="f-input" id="fCode" value="${a?.code||''}" placeholder="Auto-generated" ${a?'readonly':''}>
+          <div class="f-hint">System-generated unique identifier</div></div>
+        <div class="f-group"><label class="f-label">Status</label>
+          <select class="f-select" id="fStatus">${statOpts}</select></div>
+      </div>
+      <div class="f-group"><label class="f-label">Application Name *</label>
+        <input class="f-input" id="fName" placeholder="e.g. eTisco, ORION Purchase System" value="${a?.name||''}"></div>
+      <div class="f-group"><label class="f-label">Purpose / Description *</label>
+        <textarea class="f-textarea" id="fPurpose" placeholder="Describe what this application does…">${a?.purpose||''}</textarea></div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Version</label>
+          <input class="f-input" id="fVer" placeholder="1.0.0" value="${a?.version||'1.0'}"></div>
+        <div class="f-group"><label class="f-label">Entry URL</label>
+          <input class="f-input" id="fUrl" placeholder="index.html" value="${a?.url||''}"></div>
+      </div>
+      <div class="sp-section">Branding</div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Brand Colour</label>
+          <input type="color" class="f-input" id="fColor" value="${a?.color||'#0ea5e9'}" style="height:40px;padding:3px 6px;cursor:pointer"></div>
+        <div class="f-group"><label class="f-label">Icon</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input class="f-input" id="fIcon" placeholder="fa-chart-line" oninput="IconPicker.preview()" value="${a?.icon||'fa-chart-line'}" style="flex:1">
+            <div id="iconPreview" style="width:34px;height:34px;border-radius:7px;background:rgba(14,165,233,.12);color:#0ea5e9;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fa-solid ${a?.icon||'fa-chart-line'}"></i></div>
+          </div></div>
+      </div>
+      <div class="icon-search"><i class="fa-solid fa-magnifying-glass"></i>
+        <input class="f-input" id="iconSearch" placeholder="Search icons…" oninput="IconPicker.filter(this.value)" style="padding-left:28px"></div>
+      <div class="icon-grid" id="iconGrid"></div>
+      ${id ? `<div class="sp-section">Danger Zone</div>
+        <div class="danger-zone" id="dzoneApp">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px"><i class="fa-solid fa-triangle-exclamation" style="color:var(--red)"></i><strong style="font-size:11.5px">Confirm Delete</strong></div>
+          <p style="font-size:10.5px;color:var(--muted);margin-bottom:8px">All menus tagged to this application will be unlinked. This cannot be undone.</p>
+          <button class="btn-primary" style="background:var(--red)" onclick="AppMgr.confirmDelete()"><i class="fa-solid fa-trash"></i> Delete Application</button>
+        </div>` : ''}
+    `;
+    document.getElementById('spFooter').innerHTML = `
+      <button class="btn-secondary" onclick="Panel.close()">Cancel</button>
+      ${id ? `<button class="btn-secondary" style="border-color:rgba(239,68,68,.4);color:var(--red)" onclick="document.getElementById('dzoneApp').classList.toggle('show')"><i class="fa-solid fa-trash"></i> Delete</button>` : ''}
+      <div style="flex:1"></div>
+      <button class="btn-primary" onclick="AppMgr.save()"><i class="fa-solid fa-floppy-disk"></i> Save Application</button>
+    `;
+    if (!id) setTimeout(()=>{ const f=document.getElementById('fCode'); if(f&&!f.value) f.value=genCode(); },30);
+    IconPicker.render();
+    this._open();
+  },
+
+  /* ── Menu panel ── */
+  openMenu(id) {
+    _editMenuId = id;
+    const m = id ? MENUS.find(x=>x.id===id) : null;
+    const spIc = document.getElementById('spIc');
+    spIc.style.cssText = 'background:rgba(14,165,233,.2);color:#38bdf8';
+    spIc.innerHTML = `<i class="fa-solid ${id?'fa-pen':'fa-plus'}"></i>`;
+    document.getElementById('spTitle').textContent = id ? 'Edit Menu Item' : 'Add Menu Item';
+    document.getElementById('spSub').textContent   = id ? m?.label : 'Menu must be linked to an Application';
+
+    const appOpts = APPS.map(a=>`<option value="${a.id}" ${(m?.appId===a.id||(!m&&a.id===1))?'selected':''}>${a.name}</option>`).join('');
+    const secOpts = ['Dashboards','Analytics','Admin','Reports'].map(s=>`<option ${(m?.section===s||(!m&&s==='Dashboards'))?'selected':''}>${s}</option>`).join('');
+    const parOpts = '<option value="">— Top Level —</option>' +
+      MENUS.filter(x=>!x.parentId&&x.id!==id).map(x=>`<option value="${x.id}" ${m?.parentId===x.id?'selected':''}>${x.label}</option>`).join('');
+
+    document.getElementById('spBody').innerHTML = `
+      <input type="hidden" id="fMenuId" value="${m?.id||''}">
+      <div class="sp-section">Menu Identity</div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Application * <span style="color:var(--red)">★ Root Entity</span></label>
+          <select class="f-select" id="fMAppId">${appOpts}</select>
+          <div class="f-hint">Every menu must belong to an Application</div></div>
+        <div class="f-group"><label class="f-label">Section *</label>
+          <select class="f-select" id="fMSection">${secOpts}</select></div>
+      </div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Page ID *</label>
+          <input class="f-input" id="fPageId" placeholder="e.g. home, staff" value="${m?.pageId||''}"></div>
+        <div class="f-group"><label class="f-label">Label *</label>
+          <input class="f-input" id="fLabel" placeholder="Display name" value="${m?.label||''}"></div>
+      </div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Parent Menu</label>
+          <select class="f-select" id="fParent">${parOpts}</select></div>
+        <div class="f-group"><label class="f-label">Link URL</label>
+          <input class="f-input" id="fLink" placeholder="page.html" value="${m?.link||''}"></div>
+      </div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Display Order</label>
+          <input class="f-input" id="fOrder" type="number" min="1" value="${m?.order||10}"></div>
+        <div class="f-group"><label class="f-label">Badge Text</label>
+          <input class="f-input" id="fBadge" placeholder="New, Hot, Beta…" value="${m?.badge||''}"></div>
+      </div>
+      <div class="f-group">
+        <div class="toggle-wrap">
+          <label class="toggle"><input type="checkbox" id="fActive" ${(m?m.active:true)?'checked':''}><div class="toggle-track"></div></label>
+          <span class="toggle-lbl">Active</span>
+        </div>
+      </div>
+      <div class="sp-section">Icon</div>
+      <div class="f-group">
+        <label class="f-label">Icon Class</label>
+        <div style="display:flex;gap:7px;align-items:center">
+          <input class="f-input" id="fIcon" placeholder="fa-house" oninput="IconPicker.preview()" value="${m?.icon||'fa-house'}" style="flex:1">
+          <div id="iconPreview" style="width:34px;height:34px;border-radius:7px;background:rgba(14,165,233,.12);color:#0ea5e9;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fa-solid ${m?.icon||'fa-house'}"></i></div>
+        </div>
+      </div>
+      <div class="icon-search"><i class="fa-solid fa-magnifying-glass"></i>
+        <input class="f-input" id="iconSearch" placeholder="Search icons…" oninput="IconPicker.filter(this.value)" style="padding-left:28px"></div>
+      <div class="icon-grid" id="iconGrid"></div>
+      ${id ? `<div class="sp-section">Danger Zone</div>
+        <div class="danger-zone" id="dzoneMenu">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px"><i class="fa-solid fa-triangle-exclamation" style="color:var(--red)"></i><strong style="font-size:11.5px">Confirm Delete</strong></div>
+          <p style="font-size:10.5px;color:var(--muted);margin-bottom:8px">This removes the menu item. Child items will be promoted to top level.</p>
+          <button class="btn-primary" style="background:var(--red)" onclick="MenuMgr.confirmDelete()"><i class="fa-solid fa-trash"></i> Delete Permanently</button>
+        </div>` : ''}
+    `;
+    document.getElementById('spFooter').innerHTML = `
+      <button class="btn-secondary" onclick="Panel.close()">Cancel</button>
+      ${id ? `<button class="btn-secondary" style="border-color:rgba(239,68,68,.4);color:var(--red)" onclick="document.getElementById('dzoneMenu').classList.toggle('show')"><i class="fa-solid fa-trash"></i> Delete</button>` : ''}
+      <div style="flex:1"></div>
+      <button class="btn-primary" onclick="MenuMgr.save()"><i class="fa-solid fa-floppy-disk"></i> Save Menu</button>
+    `;
+    IconPicker.render();
+    this._open();
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 9 — APPLICATION MANAGER
+═══════════════════════════════════════════════════════════════════════ */
+let _appStatusFilter = 'all';
+
+const AppMgr = {
+  save() {
+    const id   = parseInt(document.getElementById('fAppId')?.value)||null;
+    const name = document.getElementById('fName')?.value?.trim();
+    const purp = document.getElementById('fPurpose')?.value?.trim();
+    if (!name||!purp) { toast('error','Application Name and Purpose are required.'); return; }
+    const code = document.getElementById('fCode')?.value?.trim()||genCode();
+    const obj = {
+      id: id||_nextAppId++, code, name, purpose:purp,
+      status:  document.getElementById('fStatus')?.value||'Active',
+      color:   document.getElementById('fColor')?.value||'#0ea5e9',
+      icon:    document.getElementById('fIcon')?.value?.trim()||'fa-chart-line',
+      version: document.getElementById('fVer')?.value?.trim()||'1.0',
+      url:     document.getElementById('fUrl')?.value?.trim()||'',
+      createdBy: id?(APPS.find(a=>a.id===id)?.createdBy||'admin'):'admin',
+      createdAt: id?(APPS.find(a=>a.id===id)?.createdAt||new Date().toISOString()):new Date().toISOString(),
+      updatedBy:'admin', updatedAt:new Date().toISOString()
+    };
+    if (id) { APPS[APPS.findIndex(a=>a.id===id)] = obj; _pushAudit('UPDATE','APPLICATION',name,id,`Application "${name}" updated`); }
+    else    { APPS.push(obj); _pushAudit('CREATE','APPLICATION',name,obj.id,`Application "${name}" created (${code})`); }
+    Panel.close();
+    AppMgr.render(); AppDropdown.build(); _rebuildAuditAppFilter();
+    renderStats();
+    toast('success', `Application "${name}" ${id?'updated':'created'}.`);
+  },
+  confirmDelete() {
+    const id = _editAppId; if(!id) return;
+    const a = APPS.find(x=>x.id===id);
+    APPS = APPS.filter(x=>x.id!==id);
+    MENUS.forEach(m=>{ if(m.appId===id) m.appId=null; });
+    _pushAudit('DELETE','APPLICATION',a?.name||'',id,`Application "${a?.name}" deleted`);
+    Panel.close(); AppMgr.render(); AppDropdown.build(); _rebuildAuditAppFilter();
+    renderStats();
+    toast('success',`"${a?.name}" deleted.`);
+  },
+  filterStatus(s, btn) {
+    _appStatusFilter = s;
+    btn.closest('.tab-grp').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); AppMgr.render();
+  },
+  toggleStatus(id) {
+    const a = APPS.find(x=>x.id===id); if(!a) return;
+    a.status = a.status==='Active'?'Inactive':'Active';
+    a.updatedAt = new Date().toISOString(); a.updatedBy = 'admin';
+    _pushAudit(a.status==='Active'?'ACTIVATE':'DEACTIVATE','APPLICATION',a.name,id,`Status changed to ${a.status}`);
+    AppMgr.render(); renderStats();
+    toast('info',`"${a.name}" is now ${a.status}.`);
+  },
+  render() {
+    const c = document.getElementById('appGrid'); if(!c) return;
+    const list = _appStatusFilter==='all' ? APPS : APPS.filter(a=>a.status===_appStatusFilter);
+    if (!list.length) { c.innerHTML='<div class="no-data-block"><i class="fa-solid fa-desktop"></i><p>No applications found</p></div>'; return; }
+    const lcCls = s=>({Active:'lc-active',Beta:'lc-beta',Inactive:'lc-inactive',Deprecated:'lc-deprecated'}[s]||'lc-inactive');
+    const mc = id => MENUS.filter(m=>m.appId===id).length;
+    c.innerHTML = `<div class="app-grid">${list.map(a=>`
+      <div class="app-card" onclick="AppModal.open(${a.id})">
+        <div class="app-stripe" style="background:linear-gradient(90deg,${a.color},${a.color}66)"></div>
+        <div class="app-actions" onclick="event.stopPropagation()">
+          <button class="act-btn" title="Edit"          onclick="Panel.openApp(${a.id})"><i class="fa-solid fa-pen"></i></button>
+          <button class="act-btn" title="Toggle Status" onclick="AppMgr.toggleStatus(${a.id})"><i class="fa-solid fa-toggle-on"></i></button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <div style="width:34px;height:34px;border-radius:9px;background:${a.color}20;color:${a.color};display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0"><i class="fa-solid ${a.icon}"></i></div>
+          <code class="app-code">${a.code}</code>
+          <span class="lc-badge ${lcCls(a.status)}" style="margin-left:auto"><i class="fa-solid fa-circle" style="font-size:5px"></i>${a.status}</span>
+        </div>
+        <div class="app-name">${a.name}</div>
+        <div class="app-purpose">${a.purpose.length>110?a.purpose.slice(0,110)+'…':a.purpose}</div>
+        <div class="app-stats">
+          <div class="app-stat"><div class="app-stat-val" style="color:${a.color}">${mc(a.id)}</div><div class="app-stat-lbl">Menus</div></div>
+          <div class="app-stat"><div class="app-stat-val" style="color:var(--green)">${MENUS.filter(m=>m.appId===a.id&&m.active).length}</div><div class="app-stat-lbl">Active</div></div>
+          <div class="app-stat"><div class="app-stat-val" style="color:var(--muted);font-size:11px">${a.version}</div><div class="app-stat-lbl">Version</div></div>
+        </div>
+        <div style="font-size:9.5px;color:var(--muted);margin-top:9px;padding-top:9px;border-top:1px solid var(--border)">
+          Updated: ${fmtDateS(a.updatedAt)} by ${a.updatedBy}
+        </div>
+      </div>`).join('')}</div>`;
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 10 — APPLICATION DETAIL MODAL
+═══════════════════════════════════════════════════════════════════════ */
+const AppModal = {
+  open(id) {
+    const a = APPS.find(x=>x.id===id); if(!a) return;
+    const menus = MENUS.filter(m=>m.appId===id);
+    const ic = document.getElementById('appModalIc');
+    ic.style.cssText = `background:${a.color}22;color:${a.color}`;
+    ic.innerHTML = `<i class="fa-solid ${a.icon}"></i>`;
+    document.getElementById('appModalTitle').textContent = a.name;
+    document.getElementById('appModalBody').innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">
+        <div class="mini-kpi-card"><div class="mkc-lbl">Total Menus</div><div class="mkc-val" style="color:${a.color}">${menus.length}</div></div>
+        <div class="mini-kpi-card"><div class="mkc-lbl">Active Menus</div><div class="mkc-val" style="color:var(--green)">${menus.filter(m=>m.active).length}</div></div>
+        <div class="mini-kpi-card"><div class="mkc-lbl">Version</div><div class="mkc-val" style="color:var(--amber)">${a.version}</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div><div style="font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Application Code</div><code class="ctag">${a.code}</code></div>
+        <div><div style="font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Status</div><span class="lc-badge lc-${a.status.toLowerCase()}">${a.status}</span></div>
+        <div><div style="font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Entry URL</div><span style="font-size:11px">${a.url||'—'}</span></div>
+        <div><div style="font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Created By</div><span style="font-size:11px">${a.createdBy} · ${fmtDateS(a.createdAt)}</span></div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:14px">
+        <div style="font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:5px">Purpose</div>
+        <div style="font-size:11.5px;line-height:1.65;color:var(--text)">${a.purpose}</div>
+      </div>
+      <div style="font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Menus (${menus.length})</div>
+      <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px">
+        ${menus.length ? `<table class="tisco-tbl"><thead><tr><th>Menu Item</th><th>Section</th><th>Order</th><th>Status</th></tr></thead><tbody>
+          ${menus.map(m=>`<tr>
+            <td><div style="display:flex;align-items:center;gap:6px"><i class="fa-solid ${m.icon}" style="color:${SEC_CLR[m.section]||'#64748b'}"></i><span style="font-weight:600">${m.label}</span></div></td>
+            <td><span class="badge" style="background:${(SEC_CLR[m.section]||'#64748b')}15;color:${SEC_CLR[m.section]||'#64748b'}">${m.section}</span></td>
+            <td style="text-align:center">${m.order}</td>
+            <td>${m.active?'<span class="badge badge-green">Active</span>':'<span class="badge badge-gray">Inactive</span>'}</td>
+          </tr>`).join('')}
+        </tbody></table>` : '<div style="text-align:center;padding:24px;color:var(--muted);font-size:11px">No menus linked to this application</div>'}
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-primary" onclick="Panel.openApp(${a.id});AppModal.close()" style="font-size:10.5px;padding:7px 13px"><i class="fa-solid fa-pen"></i> Edit</button>
+        <button class="btn-secondary" onclick="AppMgr.toggleStatus(${a.id});AppModal.close()" style="font-size:10.5px;padding:6px 11px"><i class="fa-solid fa-toggle-on"></i> ${a.status==='Active'?'Deactivate':'Activate'}</button>
+      </div>
+    `;
+    document.getElementById('appModalOv').classList.add('on');
+  },
+  close() { document.getElementById('appModalOv').classList.remove('on'); }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 11 — MENU MANAGER (CRUD + drag-drop + filter)
+═══════════════════════════════════════════════════════════════════════ */
+let _secFilter  = 'all';
+let _txtFilter  = '';
+let _dragSrcId  = null;
+
+const MenuMgr = {
+  save() {
+    const id    = parseInt(document.getElementById('fMenuId')?.value)||null;
+    const appId = parseInt(document.getElementById('fMAppId')?.value)||null;
+    const pageId = document.getElementById('fPageId')?.value?.trim();
+    const label  = document.getElementById('fLabel')?.value?.trim();
+    if (!appId)           { toast('error','An Application must be selected.'); return; }
+    if (!pageId||!label)  { toast('error','Page ID and Label are required.');  return; }
+    const obj = {
+      id: id||_nextMenuId++, appId, pageId, label,
+      icon:    document.getElementById('fIcon')?.value?.trim()||'fa-house',
+      link:    document.getElementById('fLink')?.value?.trim()||null,
+      section: document.getElementById('fMSection')?.value||'Dashboards',
+      parentId:parseInt(document.getElementById('fParent')?.value)||null,
+      order:   parseInt(document.getElementById('fOrder')?.value)||10,
+      badge:   document.getElementById('fBadge')?.value?.trim()||null,
+      active:  document.getElementById('fActive')?.checked??true,
+    };
+    const app = APPS.find(a=>a.id===appId);
+    if (id) {
+      const old = MENUS.find(m=>m.id===id);
+      MENUS[MENUS.findIndex(m=>m.id===id)] = obj;
+      _pushAudit('UPDATE','MENU',label,appId,`Menu "${label}" updated in ${app?.name||''}`,{from:JSON.stringify(old),to:JSON.stringify(obj)});
+    } else {
+      MENUS.push(obj);
+      _pushAudit('CREATE','MENU',label,appId,`Menu "${label}" created in ${app?.name||''}`);
+    }
+    Panel.close(); this.render(); renderTree(); renderStats();
+    toast('success',`Menu "${label}" ${id?'updated':'created'}.`);
+  },
+  confirmDelete() {
+    const id = _editMenuId; if(!id) return;
+    const m = MENUS.find(x=>x.id===id);
+    MENUS = MENUS.filter(x=>x.id!==id);
+    MENUS.forEach(x=>{ if(x.parentId===id) x.parentId=null; });
+    _pushAudit('DELETE','MENU',m?.label||'',m?.appId||null,`Menu "${m?.label}" deleted`);
+    Panel.close(); this.render(); renderTree(); renderStats();
+    toast('success',`"${m?.label}" deleted.`);
+  },
+  toggle(id) {
+    const m = MENUS.find(x=>x.id===id); if(!m) return;
+    m.active = !m.active;
+    _pushAudit(m.active?'ACTIVATE':'DEACTIVATE','MENU',m.label,m.appId,`Menu "${m.label}" ${m.active?'activated':'deactivated'}`);
+    this.render(); renderTree(); renderStats();
+    toast('info',`"${m.label}" ${m.active?'activated':'deactivated'}.`);
+  },
+  clone(id) {
+    const src = MENUS.find(m=>m.id===id); if(!src) return;
+    const dup = {...src, id:_nextMenuId++, label:src.label+' (Copy)', pageId:src.pageId+'_copy', order:src.order+1};
+    MENUS.push(dup);
+    const app = APPS.find(a=>a.id===src.appId);
+    _pushAudit('CLONE','MENU',dup.label,dup.appId,`Menu cloned from "${src.label}" in ${app?.name||''}`);
+    this.render(); renderTree(); renderStats();
+    toast('success',`"${dup.label}" cloned.`);
+  },
+  filter(q) { _txtFilter=q.toLowerCase(); this.render(); },
+  filterSection(s, btn) {
+    _secFilter=s;
+    btn.closest('.tab-grp').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); this.render();
+  },
+  expandAll()  { document.querySelectorAll('.child-row').forEach(r=>r.style.display=''); },
+  collapseAll(){ document.querySelectorAll('.child-row').forEach(r=>r.style.display='none'); },
+
+  render() {
+    const tbody = document.getElementById('menuTblBody'); if(!tbody) return;
+    let list = MENUS.filter(m=>{
+      if (_menuAppFilter && m.appId!==_menuAppFilter) return false;
+      if (_secFilter!=='all' && m.section!==_secFilter) return false;
+      if (_txtFilter && !m.label.toLowerCase().includes(_txtFilter) && !m.pageId.toLowerCase().includes(_txtFilter)) return false;
+      return true;
+    }).slice().sort((a,b)=>a.section.localeCompare(b.section)||a.order-b.order);
+
+    const rows = [];
+    list.filter(m=>!m.parentId).forEach(m=>{
+      rows.push({m, depth:0});
+      list.filter(c=>c.parentId===m.id).sort((a,b)=>a.order-b.order).forEach(c=>rows.push({m:c, depth:1}));
+    });
+    // orphaned children
+    list.filter(m=>m.parentId&&!MENUS.find(p=>p.id===m.parentId)).forEach(m=>rows.push({m, depth:0}));
+
+    const sc = s => SEC_CLR[s]||'#64748b';
+    tbody.innerHTML = rows.map(({m, depth})=>{
+      const par = m.parentId ? (MENUS.find(p=>p.id===m.parentId)?.label||'—') : '—';
+      const app = APPS.find(a=>a.id===m.appId);
+      return `<tr class="${depth?'child-row':''}" data-id="${m.id}" draggable="true">
+        <td class="drag-handle"><i class="fa-solid fa-grip-vertical"></i></td>
+        <td><span class="order-badge">${m.order}</span></td>
+        <td>
+          <div class="hier-indent" style="padding-left:${depth*16}px">
+            ${depth?'<span class="hier-line">└─</span>':''}
+            <div class="icon-badge" style="background:${sc(m.section)}18;color:${sc(m.section)}"><i class="fa-solid ${m.icon}"></i></div>
+            <span class="hier-name">${m.label}</span>
+            ${m.badge?`<span class="badge badge-blue" style="font-size:8px">${m.badge}</span>`:''}
+          </div>
+        </td>
+        <td>
+          ${app?`<div style="display:flex;align-items:center;gap:5px">
+            <span style="width:6px;height:6px;border-radius:50%;background:${app.color};flex-shrink:0;display:inline-block"></span>
+            <span style="font-size:10.5px;font-weight:600">${app.name}</span>
+          </div>`:'<span style="color:var(--muted);font-size:10px">—</span>'}
+        </td>
+        <td><span class="badge" style="background:${sc(m.section)}15;color:${sc(m.section)}">${m.section}</span></td>
+        <td style="color:var(--muted);font-size:10px">${par}</td>
+        <td style="text-align:center;color:var(--muted);font-size:10.5px">${m.order}</td>
+        <td>${m.badge?`<span class="badge badge-amber">${m.badge}</span>`:''}</td>
+        <td>
+          <div class="toggle-wrap">
+            <label class="toggle"><input type="checkbox" ${m.active?'checked':''} onchange="MenuMgr.toggle(${m.id})"><div class="toggle-track"></div></label>
+            <span class="toggle-lbl" style="color:${m.active?'var(--green)':'var(--red)'}">${m.active?'On':'Off'}</span>
+          </div>
+        </td>
+        <td>
+          <div class="cell-actions">
+            <button class="act-btn" onclick="Panel.openMenu(${m.id})" title="Edit"><i class="fa-solid fa-pen"></i></button>
+            <button class="act-btn" onclick="MenuMgr.clone(${m.id})"  title="Clone"><i class="fa-solid fa-copy"></i></button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+
+    // Drag-and-drop reorder
+    tbody.querySelectorAll('tr[data-id]').forEach(tr=>{
+      tr.addEventListener('dragstart', ()=>{ _dragSrcId=parseInt(tr.dataset.id); tr.classList.add('dragging'); });
+      tr.addEventListener('dragend',   ()=>{ tr.classList.remove('dragging'); document.querySelectorAll('.drag-over-row').forEach(r=>r.classList.remove('drag-over-row')); });
+      tr.addEventListener('dragover',  e =>{ e.preventDefault(); tr.classList.add('drag-over-row'); });
+      tr.addEventListener('dragleave', ()=>{ tr.classList.remove('drag-over-row'); });
+      tr.addEventListener('drop', e=>{
+        e.preventDefault(); tr.classList.remove('drag-over-row');
+        const tid = parseInt(tr.dataset.id);
+        if (_dragSrcId && _dragSrcId!==tid) {
+          const src=MENUS.find(m=>m.id===_dragSrcId), tgt=MENUS.find(m=>m.id===tid);
+          if (src&&tgt){ [src.order,tgt.order]=[tgt.order,src.order]; MenuMgr.render(); renderTree(); toast('info','Order updated.'); }
+        }
+      });
+    });
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 12 — LIVE TREE PREVIEW
+═══════════════════════════════════════════════════════════════════════ */
+function renderTree() {
+  const c = document.getElementById('treePreview'); if(!c) return;
+  const visible = _menuAppFilter ? MENUS.filter(m=>m.appId===_menuAppFilter) : MENUS;
+  const secs = [...new Set(visible.map(m=>m.section))];
+
+  function nodes(items) {
+    return items.sort((a,b)=>a.order-b.order).map(m=>{
+      const ch = visible.filter(c=>c.parentId===m.id).sort((a,b)=>a.order-b.order);
+      const clr = SEC_CLR[m.section]||'#64748b';
+      return `<div class="tree-node${!m.active?' opacity-50':''}">
+        <div class="tn-icon" style="background:${clr}18;color:${clr}"><i class="fa-solid ${m.icon}"></i></div>
+        <span class="tn-lbl">${m.label}</span>
+        ${m.badge?`<span class="tn-badge badge-blue" style="font-size:7.5px">${m.badge}</span>`:''}
+        ${!m.active?'<span class="tn-badge badge-gray" style="font-size:7.5px">Off</span>':''}
+      </div>${ch.length?`<div class="tree-children">${nodes(ch)}</div>`:''}`;
+    }).join('');
+  }
+  c.innerHTML = secs.map(sec=>{
+    const top = visible.filter(m=>m.section===sec&&!m.parentId);
+    if(!top.length) return '';
+    return `<div style="margin-bottom:10px">
+      <div style="font-size:8.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:flex;align-items:center;gap:4px">
+        <span style="width:5px;height:5px;border-radius:50%;background:${SEC_CLR[sec]||'#64748b'};display:inline-block"></span>${sec}
+      </div>${nodes(top)}</div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 13 — AUDIT LOG
+═══════════════════════════════════════════════════════════════════════ */
+const AuditLog = {
+  _list: [],
+  init()  { this._list=[...AUDIT]; this.apply(); _rebuildAuditAppFilter(); },
+  clear() {
+    ['afAction','afEntity','afApp','afUser','afFrom','afTo'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    this.apply();
+  },
+  apply() {
+    const act  = document.getElementById('afAction')?.value||'';
+    const ent  = document.getElementById('afEntity')?.value||'';
+    const app  = document.getElementById('afApp')?.value||'';
+    const usr  = document.getElementById('afUser')?.value||'';
+    const from = document.getElementById('afFrom')?.value;
+    const to   = document.getElementById('afTo')?.value;
+    this._list = AUDIT.filter(l=>{
+      if (act && l.action!==act) return false;
+      if (ent && l.entity!==ent) return false;
+      if (app && String(l.appId)!==app) return false;
+      if (usr && l.userId!==usr) return false;
+      if (from && new Date(l.ts)<new Date(from)) return false;
+      if (to   && new Date(l.ts)>new Date(to+'T23:59:59')) return false;
+      return true;
+    });
+    this._renderKpis(); this._renderLog();
+  },
+  _renderKpis() {
+    const l=this._list;
+    const kpis=[
+      {lbl:'Total',    val:l.length,                              col:'var(--accent)'},
+      {lbl:'Created',  val:l.filter(x=>x.action==='CREATE').length, col:'var(--green)'},
+      {lbl:'Updated',  val:l.filter(x=>x.action==='UPDATE').length, col:'var(--amber)'},
+      {lbl:'Deleted',  val:l.filter(x=>x.action==='DELETE').length, col:'var(--red)'},
+      {lbl:'Users',    val:new Set(l.map(x=>x.userId)).size,       col:'var(--purple)'},
+    ];
+    document.getElementById('auditKpis').innerHTML = kpis.map(k=>`
+      <div class="mini-kpi-card"><div class="mkc-lbl">${k.lbl}</div><div class="mkc-val" style="color:${k.col}">${k.val}</div></div>`).join('');
+  },
+  _renderLog() {
+    const b = document.getElementById('auditBody'); if(!b) return;
+    if (!this._list.length) {
+      b.innerHTML='<div class="no-data-block"><i class="fa-solid fa-magnifying-glass"></i><p>No entries match the filters</p></div>';
+      return;
+    }
+    const dotClr = {CREATE:'var(--green)',UPDATE:'var(--accent)',DELETE:'var(--red)',ACTIVATE:'var(--green)',DEACTIVATE:'var(--muted)',CLONE:'var(--purple)'};
+    const acIcon = {CREATE:'fa-plus',UPDATE:'fa-pen',DELETE:'fa-trash',ACTIVATE:'fa-toggle-on',DEACTIVATE:'fa-toggle-off',CLONE:'fa-copy'};
+    const avClrs = ['#0ea5e9','#22c55e','#f59e0b','#9333ea','#ef4444','#ec4899'];
+    const avClr  = u => avClrs[u.charCodeAt(0)%avClrs.length];
+    const appOf  = id => APPS.find(a=>a.id===id);
+    b.innerHTML = this._list.map(l=>`
+      <div class="audit-row">
+        <div class="audit-dot" style="background:${dotClr[l.action]||'var(--muted)'}"></div>
+        <div class="audit-meta">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="badge ac-${l.action}" style="font-size:8.5px"><i class="fa-solid ${acIcon[l.action]||'fa-circle'}" style="font-size:8px"></i>${l.action}</span>
+            <span class="audit-action">${l.name}</span>
+            <span class="badge badge-gray" style="font-size:8px">${l.entity}</span>
+            ${l.appId&&appOf(l.appId)?`<span style="display:flex;align-items:center;gap:3px;font-size:9.5px;color:var(--muted)">
+              <span style="width:5px;height:5px;border-radius:50%;background:${appOf(l.appId).color};display:inline-block"></span>${appOf(l.appId).name}</span>`:''}
+          </div>
+          <div class="audit-detail">${l.detail}</div>
+          ${l.diff?`<div style="font-size:9.5px;color:var(--muted);margin-top:2px;font-family:monospace;background:var(--surface2);padding:2px 6px;border-radius:4px;display:inline-block">
+            ${l.diff.from!==undefined?`"${l.diff.from}" → "${l.diff.to}"`:JSON.stringify(l.diff).slice(0,80)+'…'}</div>`:''}
+          <div class="audit-user">
+            <div class="audit-avatar" style="background:${avClr(l.userId)}">${l.userName.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</div>
+            ${l.userName}
+          </div>
+        </div>
+        <div class="audit-time">${fmtDate(l.ts)}</div>
+      </div>`).join('');
+  },
+  exportXlsx() {
+    if (typeof XLSX==='undefined') { toast('warning','XLSX library not available.'); return; }
+    const wb = XLSX.utils.book_new();
+    const hdr = ['ID','Action','Entity','Name','Application','User','Timestamp','Detail'];
+    const rows = this._list.map(l=>[l.id,l.action,l.entity,l.name,APPS.find(a=>a.id===l.appId)?.name||'',l.userName,fmtDate(l.ts),l.detail]);
+    const ws = XLSX.utils.aoa_to_sheet([hdr,...rows]);
+    ws['!cols'] = [6,12,12,22,22,15,22,50].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb,ws,'Audit Log');
+    XLSX.writeFile(wb,`audit_log_${new Date().toISOString().slice(0,10)}.xlsx`);
+    toast('success','Audit log exported to Excel.');
+  },
+  printPdf() {
+    const win = window.open('','_blank','width=900,height=700');
+    win.document.write(`<!DOCTYPE html><html><head><title>Audit Log</title>
+      <style>body{font-family:sans-serif;font-size:11px;padding:20px}
+      h2{margin-bottom:14px}table{width:100%;border-collapse:collapse}
+      th,td{padding:6px 8px;border:1px solid #e2e8f0;text-align:left}
+      th{background:#0f172a;color:#fff}tr:nth-child(even)td{background:#f8fafc}</style>
+      </head><body>
+      <h2>Audit Log — ${new Date().toLocaleDateString()}</h2>
+      <table><thead><tr><th>Action</th><th>Entity</th><th>Name</th><th>Application</th><th>User</th><th>Timestamp</th><th>Detail</th></tr></thead>
+      <tbody>${this._list.map(l=>`<tr><td>${l.action}</td><td>${l.entity}</td><td>${l.name}</td>
+        <td>${APPS.find(a=>a.id===l.appId)?.name||''}</td>
+        <td>${l.userName}</td><td>${fmtDate(l.ts)}</td><td>${l.detail}</td></tr>`).join('')}
+      </tbody></table>
+      <script>window.onload=()=>window.print();<\/script></body></html>`);
+    win.document.close();
+    toast('success','PDF print dialog opened.');
+  }
+};
+
+function _rebuildAuditAppFilter() {
+  const sel = document.getElementById('afApp'); if(!sel) return;
+  sel.innerHTML = '<option value="">All Applications</option>' + APPS.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 14 — FULL EXCEL EXPORT (Applications + Menus + Audit)
+═══════════════════════════════════════════════════════════════════════ */
+function exportExcel() {
+  if (typeof XLSX==='undefined') { toast('warning','XLSX library not loaded.'); return; }
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Applications
+  const wsApps = XLSX.utils.aoa_to_sheet([
+    ['Code','Name','Purpose','Status','Version','URL','Created By','Created At','Updated By','Updated At'],
+    ...APPS.map(a=>[a.code,a.name,a.purpose,a.status,a.version,a.url,a.createdBy,fmtDate(a.createdAt),a.updatedBy,fmtDate(a.updatedAt)])
+  ]);
+  wsApps['!cols']=[12,25,50,12,10,20,12,22,12,22].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,wsApps,'Applications');
+
+  // Sheet 2: Menus
+  const wsMenus = XLSX.utils.aoa_to_sheet([
+    ['ID','Label','Page ID','Application','Section','Parent','Order','Badge','Status','Link'],
+    ...MENUS.map(m=>[m.id,m.label,m.pageId,APPS.find(a=>a.id===m.appId)?.name||'',m.section,MENUS.find(p=>p.id===m.parentId)?.label||'',m.order,m.badge||'',m.active?'Active':'Inactive',m.link||''])
+  ]);
+  wsMenus['!cols']=[8,18,18,22,12,14,8,10,10,24].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,wsMenus,'Menus');
+
+  // Sheet 3: Audit Log
+  const wsAudit = XLSX.utils.aoa_to_sheet([
+    ['ID','Action','Entity','Name','Application','User','Timestamp','Detail'],
+    ...AUDIT.map(l=>[l.id,l.action,l.entity,l.name,APPS.find(a=>a.id===l.appId)?.name||'',l.userName,fmtDate(l.ts),l.detail])
+  ]);
+  wsAudit['!cols']=[6,12,12,22,22,15,22,50].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,wsAudit,'Audit Log');
+
+  XLSX.writeFile(wb,`menu_app_management_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('success','Exported: 3 sheets — Applications, Menus, Audit Log.');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 15 — THEME PICKER  (same as home-dashboard.html)
+═══════════════════════════════════════════════════════════════════════ */
+const ThemePicker = {
+  THEMES: [
+    {id:'light',         label:'Classic Light',   icon:'☀️',  group:'Normal Themes',    preview:{bg:'#f1f5f9',  topbar:'#ffffff',         sidebar:'#1a2d3e', card:'#ffffff',              accent:'#0ea5e9'},labelBg:'#f1f5f9',   labelC:'#0f172a'},
+    {id:'dark',          label:'Classic Dark',    icon:'🌙',  group:'Normal Themes',    preview:{bg:'#0f172a',  topbar:'#1e293b',         sidebar:'#0a1628', card:'#1e293b',              accent:'#0ea5e9'},labelBg:'#1e293b',   labelC:'#f1f5f9'},
+    {id:'ocean',         label:'Ocean Blue',      icon:'🌊',  group:'Normal Themes',    preview:{bg:'#f0f9ff',  topbar:'#ffffff',         sidebar:'#0c2d4e', card:'#ffffff',              accent:'#0284c7'},labelBg:'#e0f2fe',   labelC:'#0c2d4e'},
+    {id:'forest',        label:'Forest Green',    icon:'🌿',  group:'Normal Themes',    preview:{bg:'#f0fdf4',  topbar:'#ffffff',         sidebar:'#052e16', card:'#ffffff',              accent:'#16a34a'},labelBg:'#dcfce7',   labelC:'#052e16'},
+    {id:'sunset',        label:'Warm Sunset',     icon:'🌅',  group:'Normal Themes',    preview:{bg:'#fff7ed',  topbar:'#ffffff',         sidebar:'#431407', card:'#ffffff',              accent:'#ea580c'},labelBg:'#ffedd5',   labelC:'#431407'},
+    {id:'rose',          label:'Rose Pink',       icon:'🌸',  group:'Normal Themes',    preview:{bg:'#fff1f2',  topbar:'#ffffff',         sidebar:'#4c0519', card:'#ffffff',              accent:'#e11d48'},labelBg:'#ffe4e6',   labelC:'#4c0519'},
+    {id:'amber',         label:'Golden Amber',    icon:'🌻',  group:'Normal Themes',    preview:{bg:'#fffbeb',  topbar:'#ffffff',         sidebar:'#451a03', card:'#ffffff',              accent:'#d97706'},labelBg:'#fef3c7',   labelC:'#451a03'},
+    {id:'nordic',        label:'Nordic Frost',    icon:'❄️',  group:'Normal Themes',    preview:{bg:'#f0f4ff',  topbar:'#ffffff',         sidebar:'#0f172a', card:'#ffffff',              accent:'#2563eb'},labelBg:'#e8eeff',   labelC:'#0f172a'},
+    {id:'midnight',      label:'Midnight Purple', icon:'🔮',  group:'Normal Themes',    preview:{bg:'#0f0c2e',  topbar:'#1a1745',         sidebar:'#07061a', card:'#1a1745',              accent:'#7c3aed'},labelBg:'#1a1745',   labelC:'#ede9fe'},
+    {id:'steel',         label:'Corporate Steel', icon:'🏢',  group:'Normal Themes',    preview:{bg:'#f8fafc',  topbar:'#ffffff',         sidebar:'#0f172a', card:'#ffffff',              accent:'#475569'},labelBg:'#f1f5f9',   labelC:'#0f172a'},
+    {id:'glass',         label:'Glass Indigo',    icon:'💎',  group:'Glassmorphic',     preview:{bg:'linear-gradient(135deg,#0f0c29,#302b63,#24243e)',topbar:'rgba(15,12,42,.7)',sidebar:'rgba(10,8,30,.75)',card:'rgba(255,255,255,.1)',accent:'#818cf8'},labelBg:'linear-gradient(135deg,#0f0c29,#302b63)',labelC:'#ede9fe',isGlass:true},
+    {id:'glass-ocean',   label:'Glass Ocean',     icon:'🫧',  group:'Glassmorphic',     preview:{bg:'linear-gradient(135deg,#020e14,#064e63,#041020)',topbar:'rgba(4,20,28,.7)', sidebar:'rgba(4,20,28,.8)',  card:'rgba(255,255,255,.1)',accent:'#22d3ee'},labelBg:'linear-gradient(135deg,#020e14,#064e63)',labelC:'#e0f9ff',isGlass:true},
+    {id:'glass-rose',    label:'Glass Rose',      icon:'🌺',  group:'Glassmorphic',     preview:{bg:'linear-gradient(135deg,#1a0212,#500530,#1e0a18)',topbar:'rgba(40,4,28,.7)', sidebar:'rgba(40,4,28,.8)',  card:'rgba(255,255,255,.1)',accent:'#f472b6'},labelBg:'linear-gradient(135deg,#1a0212,#500530)',labelC:'#ffe4f5',isGlass:true},
+    {id:'glass-forest',  label:'Glass Forest',    icon:'🍃',  group:'Glassmorphic',     preview:{bg:'linear-gradient(135deg,#011208,#024d2a,#031a10)',topbar:'rgba(2,20,14,.7)',  sidebar:'rgba(2,20,14,.8)',  card:'rgba(255,255,255,.1)',accent:'#34d399'},labelBg:'linear-gradient(135deg,#011208,#024d2a)',labelC:'#d1fae5',isGlass:true},
+    {id:'glass-midnight',label:'Glass Midnight',  icon:'🌌',  group:'Glassmorphic',     preview:{bg:'linear-gradient(135deg,#020614,#0a1a4e,#040c28)',topbar:'rgba(4,10,30,.7)',  sidebar:'rgba(4,10,30,.8)',  card:'rgba(255,255,255,.08)',accent:'#60a5fa'},labelBg:'linear-gradient(135deg,#020614,#0a1a4e)',labelC:'#dbeafe',isGlass:true},
+    {id:'glass-fire',    label:'Glass Fire',      icon:'🔥',  group:'Glassmorphic',     preview:{bg:'linear-gradient(135deg,#1c0800,#6b1a00,#1c0800)',topbar:'rgba(28,8,0,.7)',  sidebar:'rgba(28,8,0,.8)',   card:'rgba(255,255,255,.1)',accent:'#fb923c'},labelBg:'linear-gradient(135deg,#1c0800,#6b1a00)',labelC:'#ffedd5',isGlass:true},
+  ],
+  open() {
+    document.getElementById('themePickerOverlay').classList.add('on');
+    document.getElementById('themePickerPanel').classList.add('on');
+    this._render();
+  },
+  close() {
+    document.getElementById('themePickerOverlay').classList.remove('on');
+    document.getElementById('themePickerPanel').classList.remove('on');
+  },
+  apply(id) {
+    document.documentElement.setAttribute('data-theme', id);
+    localStorage.setItem('eReport_theme', id);
+    this._render();
+    // re-render stats (CSS vars may affect colour reads)
+    setTimeout(renderStats, 80);
+  },
+  _render() {
+    const cur = document.documentElement.getAttribute('data-theme')||'light';
+    const groups = ['Normal Themes','Glassmorphic'];
+    const byG = {}; this.THEMES.forEach(t=>(byG[t.group]=byG[t.group]||[]).push(t));
+    document.getElementById('themePickerBody').innerHTML = groups.filter(g=>byG[g]).map(g=>`
+      <div class="tp-sec-lbl">${g==='Glassmorphic'?'<i class="fa-solid fa-circle-half-stroke" style="margin-right:4px;opacity:.7"></i>Glassmorphic':'<i class="fa-solid fa-palette" style="margin-right:4px;opacity:.7"></i>Normal Themes'}</div>
+      <div class="tp-grid">${byG[g].map(t=>this._card(t,cur===t.id)).join('')}</div>`).join('');
+  },
+  _card(t, active) {
+    const p = t.preview;
+    const isG = s=>s&&s.startsWith('linear');
+    const glassCard = 'background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)';
+    const cardSt = t.isGlass?glassCard:`background:${p.card}`;
+    return `<div class="theme-card${active?' active':''}" onclick="ThemePicker.apply('${t.id}')" title="${t.label}">
+      <div class="theme-preview" style="${isG(p.bg)?`background:${p.bg}`:`background:${p.bg}`}">
+        <div class="tp-topbar" style="background:${p.topbar}"></div>
+        <div class="tp-row" style="flex:1">
+          <div class="tp-sidebar" style="background:${p.sidebar}"></div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:3px">
+            <div style="display:flex;gap:3px"><div class="tp-card" style="${cardSt}"></div><div class="tp-card" style="${cardSt}"></div></div>
+            <div class="tp-card2" style="${cardSt}"></div>
+            <div style="display:flex;gap:3px"><div class="tp-badge" style="background:${p.accent}"></div><div class="tp-badge" style="background:${p.accent};opacity:.45"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="theme-card-label" style="${isG(t.labelBg)?`background:${t.labelBg}`:`background:${t.labelBg}`};color:${t.labelC}">
+        <span style="font-size:13px">${t.icon}</span>
+        <span style="font-size:10.5px;font-weight:800">${t.label}</span>
+        ${active?`<span style="margin-left:auto;color:${p.accent};font-weight:900;font-size:9px;opacity:1">✓ ACTIVE</span>`:`<span style="opacity:.55;font-size:8.5px">${t.isGlass?'Glass':t.group}</span>`}
+      </div>
+    </div>`;
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 16 — SHELL INIT  (matches home-dashboard.html pattern exactly)
+═══════════════════════════════════════════════════════════════════════ */
+// Restore saved theme first (before content renders)
+(function applySavedTheme() {
+  const saved = localStorage.getItem('eReport_theme')||'light';
+  document.documentElement.setAttribute('data-theme', saved);
+})();
+// Restore sidebar state
+(function applySavedSidebar() {
+  if (localStorage.getItem('eReport_sidebarCollapsed')==='true')
+    document.getElementById('appShell').classList.add('collapsed');
+})();
+
+// Override toggleSidebar to persist state (utilities.js provides the base)
+function toggleSidebar() {
+  const s = document.getElementById('appShell');
+  s.classList.toggle('collapsed');
+  localStorage.setItem('eReport_sidebarCollapsed', s.classList.contains('collapsed'));
+}
+function goHome() { window.location.href='home-dashboard.html'; }
+
+// SessionManager init — same pattern as home-dashboard
+const _session = SessionManager.init();
+MenuManager.build('menuContainer', 'setting-menus');
+MenuManager.buildFooter('menuFooterContainer');
+
+// Parent submenu toggle (same handler as home-dashboard)
+document.getElementById('menuContainer').addEventListener('click', function(e) {
+  const p = e.target.closest('.nav-parent'); if(!p) return;
+  const wasOpen = p.classList.contains('open');
+  document.querySelectorAll('.nav-parent.open').forEach(el=>{
+    el.classList.remove('open');
+    const sm=el.querySelector('.nav-submenu'); if(sm) sm.style.maxHeight=null;
+  });
+  if (!wasOpen) {
+    p.classList.add('open');
+    const sm=p.querySelector('.nav-submenu'); if(sm) sm.style.maxHeight=sm.scrollHeight+'px';
+  }
+});
+// Auto-expand parent for current page
+(function(){
+  const pid=document.body.dataset.page;
+  document.querySelectorAll('.nav-parent').forEach(p=>{
+    if(p.querySelector(`.nav-link[data-page="${pid}"]`)){
+      p.classList.add('open');
+      const sm=p.querySelector('.nav-submenu'); if(sm) sm.style.maxHeight=sm.scrollHeight+'px';
+    }
+  });
+})();
+
+// Date chip
+(function(){ const c=document.getElementById('tbDateChip'); if(c) c.textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}); })();
+
+// ESC closes panels/modals
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){ Panel.close(); AppModal.close(); ThemePicker.close(); }
+});
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION 17 — PAGE INITIALISATION
+═══════════════════════════════════════════════════════════════════════ */
+(function initPage() {
+  try {
+    renderStats();
+    MenuMgr.render();
+    renderTree();
+    AppDropdown.build();
+    _rebuildAuditAppFilter();
+  } catch(err) {
+    console.error('[setting-menus] initPage error:', err);
+  } finally {
+    const ov = document.getElementById('appOverlay');
+    if (ov) { ov.style.opacity='0'; setTimeout(()=>ov.style.display='none', 300); }
+  }
+})();
+</script>
+</body>
+</html>

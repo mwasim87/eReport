@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Management — eReport Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+<style>
+/* ═══════════════════════════════════════════
+   THEME TOKENS
+═══════════════════════════════════════════ */
+:root{
+  --accent:#0ea5e9;--navy:#0369a1;--accent-lt:#e0f2fe;
+  --green:#22c55e;--red:#ef4444;--amber:#f59e0b;--purple:#9333ea;
+  --orange:#f97316;--teal:#14b8a6;--pink:#ec4899;--indigo:#6366f1;
+  --bg:#f1f5f9;--surface:#ffffff;--surface2:#f8fafc;
+  --border:#e2e8f0;--border2:#cbd5e1;
+  --text:#0f172a;--muted:#64748b;--subtle:#94a3b8;
+  --sidebar-bg:linear-gradient(160deg,#1a2d3e 0%,#0f2536 100%);
+  --sidebar-text:#cbd5e1;--sidebar-w:220px;--sidebar-w-col:48px;
+  --topbar-h:52px;--topbar-bg:#ffffff;
+  --sh:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --sh2:0 4px 6px -1px rgba(0,0,0,.10),0 2px 4px -2px rgba(0,0,0,.10);
+  --sh3:0 20px 60px rgba(0,0,0,.18);
+  --r:10px;--r2:6px;--tr:.15s ease;
+  --tbl-head:#2d4a5e;--tbl-head-text:#e2e8f0;
+  --tbl-even:#f8fafc;--tbl-hover:#eef6ff;
+  --font:'DM Sans',sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#0f172a;--surface:#1e293b;--surface2:#162234;
+  --border:#334155;--text:#f1f5f9;--muted:#94a3b8;
+  --topbar-bg:#1e293b;--accent-lt:#0c4a6e;
+  --tbl-even:rgba(255,255,255,.02);--tbl-hover:rgba(14,165,233,.08);
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);overflow:hidden;transition:background .15s,color .15s}
+a{color:var(--accent);text-decoration:none}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--subtle);border-radius:99px}
+
+/* ═══════════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════════ */
+#appShell{display:grid;grid-template-columns:var(--sidebar-w) 1fr;height:100vh;overflow:hidden;transition:grid-template-columns .15s}
+#appShell.collapsed{grid-template-columns:var(--sidebar-w-col) 1fr}
+
+/* ── SIDEBAR ── */
+#sidebar{background:var(--sidebar-bg);display:flex;flex-direction:column;height:100vh;overflow:hidden;z-index:100}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:14px 12px 10px;border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0}
+.logo-icon{width:26px;height:26px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;flex-shrink:0}
+.logo-text .lt-name{font-size:11px;font-weight:700;color:#f1f5f9;background:linear-gradient(90deg,var(--accent),#fff,var(--accent));background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:sweep 2s ease infinite;display:block}
+.logo-text .lt-sub{font-size:9px;color:var(--sidebar-text);opacity:.6;display:block;margin-top:2px}
+@keyframes sweep{0%{background-position:200% center}100%{background-position:0% center}}
+.sidebar-toggle{margin-left:auto;background:none;border:none;cursor:pointer;color:var(--sidebar-text);opacity:.5;font-size:13px;padding:0;transition:opacity .15s;width:22px;height:22px}
+.sidebar-toggle:hover{opacity:1}
+.sidebar-nav{flex:1;overflow-y:auto;padding:6px 0}
+.sidebar-nav::-webkit-scrollbar{width:3px}
+ul.nav{list-style:none}
+.nav-section{padding:10px 12px 3px;font-size:8.5px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.22);text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.nav-item{position:relative}
+.nav-link{display:flex;align-items:center;gap:9px;padding:8px 12px;color:var(--sidebar-text);font-size:10.5px;font-weight:500;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden;border:none;background:none;width:100%;text-align:left;font-family:var(--font);position:relative}
+.nav-link:hover,.nav-link.active{background:rgba(14,165,233,.15);color:var(--accent)}
+.nav-link.active::before,.nav-link:hover::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;background:var(--accent);border-radius:0 2px 2px 0}
+.nav-icon{font-size:11px;width:16px;text-align:center;flex-shrink:0}
+.nav-label{flex:1}
+.nav-badge{background:var(--accent);color:#fff;font-size:8.5px;font-weight:700;padding:1px 5px;border-radius:99px;flex-shrink:0}
+.sidebar-footer{padding:8px 10px;border-top:1px solid rgba(255,255,255,.07);flex-shrink:0}
+.user-strip{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:7px;cursor:pointer;transition:background .15s}
+.user-strip:hover{background:rgba(255,255,255,.06)}
+.us-avatar{width:22px;height:22px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0}
+.us-info{flex:1;min-width:0;overflow:hidden}
+.us-name{font-size:10px;font-weight:600;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.us-role{font-size:9px;color:var(--sidebar-text);opacity:.6;margin-top:1px}
+#appShell.collapsed .logo-text,.logo-text .lt-name,#appShell.collapsed .nav-label,#appShell.collapsed .nav-badge,#appShell.collapsed .nav-section,#appShell.collapsed .us-info,#appShell.collapsed .nav-caret{display:none}
+#appShell.collapsed .sidebar-logo{padding:14px 10px}
+#appShell.collapsed .nav-link{padding:9px 16px;justify-content:center}
+#appShell.collapsed .sidebar-footer{padding:8px 4px}
+#appShell.collapsed .user-strip{justify-content:center}
+
+/* ── MAIN ── */
+.main{display:flex;flex-direction:column;overflow:hidden;height:100vh;background:var(--bg)}
+.topbar{height:var(--topbar-h);background:var(--topbar-bg);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:10px;flex-shrink:0}
+.tb-left{flex:1;display:flex;align-items:center;gap:10px}
+.tb-right{display:flex;align-items:center;gap:5px}
+.breadcrumb{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);font-weight:600}
+.bc-sep{opacity:.4}
+.bc-cur{color:var(--text);font-weight:600}
+.tb-btn{width:30px;height:30px;border-radius:7px;background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+.tb-btn:hover{background:var(--bg);color:var(--text)}
+.tb-div{width:1px;height:18px;background:var(--border);margin:0 3px}
+.tb-avatar{width:26px;height:26px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;cursor:pointer}
+.tb-date{font-size:9px;font-weight:700;color:var(--muted);padding:0 6px}
+.page-content{flex:1;overflow-y:auto;padding:14px 18px;min-height:0}
+.section-head{display:flex;align-items:center;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+.section-title{font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;display:flex;align-items:center;gap:5px}
+.section-tag{font-size:9px;color:var(--muted);font-weight:600;padding:2px 6px;border-radius:4px;border:1px solid var(--border);background:var(--surface2);white-space:nowrap}
+.section-line{flex:1;height:1px;background:var(--border);min-width:20px}
+#appOverlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:9999;transition:opacity .3s}
+.ov-spinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ov-text{font-size:11px;color:var(--muted)}
+.notif-dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--red);border:1.5px solid var(--topbar-bg)}
+
+/* ═══════════════════════════════════════════
+   BUTTONS & BADGES
+═══════════════════════════════════════════ */
+.btn-primary{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s,transform .1s;font-family:var(--font)}
+.btn-primary:hover{background:var(--navy)}
+.btn-secondary{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--font)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:9.5px;font-weight:700}
+.badge-grey{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.badge-blue{background:rgba(14,165,233,.12);color:#0284c7}
+.badge-green{background:rgba(34,197,94,.12);color:#16a34a}
+.badge-red{background:rgba(239,68,68,.12);color:#dc2626}
+.badge-amber{background:rgba(245,158,11,.12);color:#b45309}
+.badge-purple{background:rgba(147,51,234,.12);color:#7c3aed}
+.act-btn{width:26px;height:26px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:11px;transition:all .15s}
+.act-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-lt)}
+.cell-actions{display:flex;gap:4px}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0 10px;transition:border-color .15s}
+.search-box:focus-within{border-color:var(--accent)}
+.search-box i{color:var(--muted);font-size:12px;flex-shrink:0}
+.search-box input{border:none;background:none;padding:7px 0;font-size:12px;color:var(--text);font-family:var(--font);width:100%;outline:none}
+.form-select{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12px;color:var(--text);font-family:var(--font);cursor:pointer;outline:none}
+.form-select:focus{border-color:var(--accent)}
+
+/* ── TOAST ── */
+#toastContainer{position:fixed;bottom:18px;right:18px;z-index:9000;display:flex;flex-direction:column;gap:8px}
+.toast{display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:10px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh2);font-size:12px;font-weight:600;color:var(--text);animation:toastIn .25s ease;max-width:340px}
+.toast.success{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.08)}
+.toast.error{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.08)}
+.toast.info{border-color:rgba(14,165,233,.3);background:rgba(14,165,233,.08)}
+.toast.warn{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.08)}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+/* ══════════════════════════════════════
+   PAGE-LEVEL LAYOUT
+══════════════════════════════════════ */
+.stat-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);display:flex;align-items:center;gap:12px;transition:transform .15s,box-shadow .2s}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.stat-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.stat-val{font-size:20px;font-weight:800;font-family:'Space Grotesk',sans-serif;line-height:1}
+.stat-lbl{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+
+/* ── PAGE TABS ── */
+.page-tab-bar{display:flex;border-bottom:1px solid var(--border);background:var(--surface);border-radius:var(--r) var(--r) 0 0;overflow:hidden;margin-bottom:0}
+.page-tab{padding:11px 20px;border:none;background:transparent;cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;font-family:inherit;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.page-tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+.page-tab:hover:not(.on){color:var(--text)}
+.tab-pane{display:none}
+.tab-pane.on{display:block}
+
+/* ── TOGGLE SWITCH ── */
+.toggle-wrap{display:flex;align-items:center;gap:7px}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-track{position:absolute;inset:0;border-radius:20px;background:var(--border);cursor:pointer;transition:background .2s}
+.toggle-track::after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle input:checked ~ .toggle-track{background:#22c55e}
+.toggle input:checked ~ .toggle-track::after{transform:translateX(16px)}
+
+/* ── USER TABLE ── */
+.usr-tbl{width:100%;border-collapse:collapse;font-size:11.5px;color:var(--text)}
+.usr-tbl thead tr{background:var(--tbl-head)}
+.usr-tbl th{padding:9px 12px;text-align:left;font-size:10px;font-weight:700;color:#e2e8f0;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;border-right:1px solid rgba(255,255,255,.08);position:sticky;top:0;z-index:2}
+.usr-tbl th:last-child{border-right:none}
+.usr-tbl td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+.usr-tbl tbody tr:last-child td{border-bottom:none}
+.usr-tbl tbody tr:hover td{background:var(--accent-lt)}
+.uav{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.role-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700}
+
+/* ── SIDE PANEL ── */
+.panel-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:400;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(3px)}
+.panel-overlay.open{opacity:1;pointer-events:all}
+.side-panel{position:fixed;right:-600px;top:0;bottom:0;width:570px;background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--sh2);z-index:401;display:flex;flex-direction:column;transition:right .3s cubic-bezier(.4,0,.2,1)}
+.side-panel.open{right:0}
+.sp-hd{padding:16px 20px;background:linear-gradient(135deg,#0f2536,#1e3a52);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.sp-ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.sp-title{font-size:14px;font-weight:800;color:#e2e8f0;flex:1}
+.sp-close{width:28px;height:28px;border-radius:7px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:13px;font-family:inherit;transition:all .2s}
+.sp-close:hover{background:rgba(239,68,68,.8);color:#fff}
+.sp-body{flex:1;overflow-y:auto;padding:20px}
+.sp-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.sp-section{font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin:16px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.sp-section:first-child{margin-top:0}
+
+/* ── FORM ── */
+.f-group{margin-bottom:14px}
+.f-label{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;display:block}
+.f-input,.f-select{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:12.5px;color:var(--text);font-family:var(--font);width:100%;transition:border-color .15s,box-shadow .15s}
+.f-input:focus,.f-select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(14,165,233,.1)}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ── ROLE SELECTOR ── */
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
+.role-opt{border:2px solid var(--border);border-radius:10px;padding:10px;cursor:pointer;text-align:center;transition:all .15s;background:var(--surface2)}
+.role-opt:hover{border-color:var(--accent);background:rgba(14,165,233,.05)}
+.role-opt.sel{border-color:var(--accent);background:rgba(14,165,233,.1)}
+.role-opt-ic{font-size:18px;margin-bottom:5px}
+.role-opt-name{font-size:11px;font-weight:700;color:var(--text)}
+.role-opt-desc{font-size:9px;color:var(--muted);margin-top:2px}
+
+/* ── PERMISSION MATRIX ── */
+.perm-matrix{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.perm-hd{display:grid;background:var(--tbl-head);padding:8px 12px;font-size:9.5px;font-weight:700;color:#e2e8f0;letter-spacing:.4px;text-transform:uppercase;gap:4px}
+.perm-row{display:flex;padding:8px 12px;border-bottom:1px solid var(--border);align-items:center;gap:4px;transition:background .12s}
+.perm-row:last-child{border-bottom:none}
+.perm-row:hover{background:var(--surface2)}
+
+/* ── MENU ACCESS TREE ── */
+.mac-tree{border:1px solid var(--border);border-radius:8px;overflow:hidden;max-height:240px;overflow-y:auto}
+.mac-section{padding:7px 12px;background:var(--surface2);font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.mac-item{padding:7px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;transition:background .1s}
+.mac-item:last-child{border-bottom:none}
+.mac-item:hover{background:var(--accent-lt)}
+.mac-icon{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.mac-lbl{font-size:11px;font-weight:600;color:var(--text);flex:1}
+
+/* ── ROLES PANEL (Tab 2) ── */
+.roles-layout{display:grid;grid-template-columns:280px 1fr;gap:14px;min-height:500px}
+.role-list{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.role-list-hd{padding:12px 14px;border-bottom:1px solid var(--border);background:var(--surface2);font-size:11px;font-weight:700;color:var(--text);display:flex;align-items:center;justify-content:space-between}
+.role-item{padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .12s}
+.role-item:last-child{border-bottom:none}
+.role-item:hover{background:var(--surface2)}
+.role-item.active{background:rgba(14,165,233,.08);border-left:3px solid var(--accent)}
+.role-badge-l{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.role-info-name{font-size:12px;font-weight:700;color:var(--text)}
+.role-info-count{font-size:10px;color:var(--muted)}
+.perm-full-matrix{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.perm-mat-hd{padding:14px 16px;border-bottom:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:space-between}
+.perm-mat-title{font-size:13px;font-weight:700;color:var(--text)}
+.chk{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;flex-shrink:0}
+.chk.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chk.on::after{content:'\f00c';font-family:'Font Awesome 6 Free';font-weight:900;font-size:9px}
+.chk:hover:not(.on){border-color:var(--accent);background:rgba(14,165,233,.08)}
+
+/* ── INSIGHTS PANEL ── */
+.insight-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ins-card{border-radius:10px;padding:13px 15px;display:flex;align-items:flex-start;gap:10px;border:1px solid transparent}
+.ins-card.warn{background:rgba(245,158,11,.07);border-color:rgba(245,158,11,.18)}
+.ins-card.danger{background:rgba(239,68,68,.07);border-color:rgba(239,68,68,.18)}
+.ins-card.info{background:rgba(14,165,233,.07);border-color:rgba(14,165,233,.18)}
+.ins-card.ok{background:rgba(34,197,94,.07);border-color:rgba(34,197,94,.18)}
+.ins-ic{font-size:20px;margin-top:1px;flex-shrink:0}
+.ins-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px}
+.ins-body{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* ── RESET PW MODAL ── */
+.mini-modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:600;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(3px)}
+.mini-modal-ov.open{opacity:1;pointer-events:all}
+.mini-modal{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--sh2);width:min(440px,94vw);overflow:hidden}
+.mm-hd{padding:14px 18px;background:linear-gradient(135deg,#0f2536,#1e3a52);display:flex;align-items:center;gap:10px}
+.mm-title{font-size:13px;font-weight:800;color:#e2e8f0;flex:1}
+.mm-close{width:24px;height:24px;border-radius:7px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);cursor:pointer;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;font-family:inherit;transition:all .2s}
+.mm-close:hover{background:rgba(239,68,68,.8);color:#fff}
+.mm-body{padding:18px}
+.mm-footer{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+
+/* ── LAST LOGIN ── */
+.ll-badge{font-size:10px;font-weight:600;color:var(--muted)}
+.ll-danger{color:#ef4444}
+
+/* ── AUDIT LOG (Tab 4) ── */
+.audit-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding:12px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)}
+.audit-log-wrap{border:1px solid var(--border);border-radius:8px;overflow:hidden;max-height:calc(100vh - 340px);overflow-y:auto}
+.audit-row{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .1s}
+.audit-row:last-child{border-bottom:none}
+.audit-row:hover{background:var(--surface2)}
+.audit-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.audit-meta{flex:1;min-width:0}
+.audit-action{font-size:12px;font-weight:700;color:var(--text)}
+.audit-detail{font-size:11px;color:var(--muted);margin-top:3px}
+.audit-user{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);margin-top:4px}
+.audit-avatar{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;flex-shrink:0}
+.audit-time{font-size:10px;color:var(--muted);white-space:nowrap;flex-shrink:0;margin-top:2px}
+.act-create{background:rgba(34,197,94,.12);color:#16a34a}
+.act-update{background:rgba(14,165,233,.12);color:#0284c7}
+.act-delete{background:rgba(239,68,68,.12);color:#dc2626}
+.act-activate{background:rgba(34,197,94,.12);color:#16a34a}
+.act-deactivate{background:rgba(148,163,184,.12);color:#64748b}
+.mini-stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;text-align:center;min-width:80px}
+.mini-stat-lbl{font-size:9.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px}
+.mini-stat-val{font-size:18px;font-weight:800;font-family:'Space Grotesk',sans-serif}
+#auditKpiRow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+
+/* ── ADD ROLE MODAL ── */
+.role-modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:600;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(3px)}
+.role-modal-ov.open{opacity:1;pointer-events:all}
+.role-modal{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--sh3);width:min(500px,95vw);overflow:hidden}
+
+/* ── APP SELECTOR PILL ── */
+.app-pill-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.app-pill{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;border:2px solid var(--border);cursor:pointer;transition:all .15s;background:var(--surface)}
+.app-pill:hover{border-color:var(--accent)}
+.app-pill.active{color:#fff;border-color:transparent}
+
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(max-width:1100px){.roles-layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="settings-users">
+
+<div id="appOverlay"><div class="ov-spinner"></div><div class="ov-text">Loading User Management…</div></div>
+
+<!-- ═══ SIDE PANEL (Add/Edit User) ═══ -->
+<div class="panel-overlay" id="panelOverlay" onclick="Panel.close()"></div>
+<div class="side-panel" id="sidePanel">
+  <div class="sp-hd">
+    <div class="sp-ic" id="spIc" style="background:rgba(14,165,233,.2);color:#38bdf8"><i class="fa-solid fa-user-plus"></i></div>
+    <div class="sp-title" id="spTitle">Add User</div>
+    <button class="sp-close" onclick="Panel.close()"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="sp-body">
+    <input type="hidden" id="fId">
+
+    <div class="sp-section">Personal Information</div>
+    <div class="f-row">
+      <div class="f-group"><label class="f-label">First Name *</label><input class="f-input" id="fFirst" placeholder="First name"></div>
+      <div class="f-group"><label class="f-label">Last Name *</label><input class="f-input" id="fLast" placeholder="Last name"></div>
+    </div>
+    <div class="f-group"><label class="f-label">Username *</label><input class="f-input" id="fUsername" placeholder="e.g. john.doe"></div>
+    <div class="f-row">
+      <div class="f-group"><label class="f-label">Email *</label><input class="f-input" id="fEmail" type="email" placeholder="user@company.com"></div>
+      <div class="f-group"><label class="f-label">Mobile</label><input class="f-input" id="fMobile" placeholder="+1 XXX XXX XXXX"></div>
+    </div>
+    <div class="f-row">
+      <div class="f-group">
+        <label class="f-label">Department</label>
+        <select class="f-select" id="fDept">
+          <option value="">— Select —</option>
+          <option>Operations</option><option>IT</option><option>Marketing</option>
+          <option>HR</option><option>Finance</option><option>Sales</option>
+        </select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Branch</label>
+        <select class="f-select" id="fBranch">
+          <option value="">— Select —</option>
+          <option>Main Office</option><option>Branch A</option><option>Branch B</option>
+          <option>Remote</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sp-section">Application & Role Assignment</div>
+    <div class="f-group">
+      <label class="f-label">Application *</label>
+      <select class="f-select" id="fAppId" onchange="onPanelAppChange()">
+        <option value="">— Select Application —</option>
+      </select>
+    </div>
+    <div id="roleGridWrap">
+      <label class="f-label" style="margin-bottom:8px;display:block">Role *</label>
+      <div class="role-grid" id="roleGrid"></div>
+      <input type="hidden" id="fRole">
+      <div id="noRolesMsg" style="display:none;font-size:11px;color:var(--muted);padding:10px;background:var(--surface2);border-radius:8px;text-align:center">
+        <i class="fa-solid fa-circle-info" style="margin-right:5px"></i>No roles defined for this application yet. <a href="#" onclick="switchTab('roles',document.querySelectorAll('.page-tab')[1]);Panel.close();return false">Create roles first →</a>
+      </div>
+    </div>
+
+    <div class="sp-section">Permissions Override</div>
+    <div class="perm-matrix">
+      <div id="permRows"></div>
+    </div>
+
+    <div class="sp-section">Menu Access</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <div class="toggle-wrap">
+        <label class="toggle"><input type="checkbox" id="useRoleDefault" checked onchange="toggleMenuOverride()"><div class="toggle-track"></div></label>
+        <span style="font-size:11px;color:var(--muted)">Use role default access</span>
+      </div>
+    </div>
+    <div id="menuAccessWrap" style="display:none"><div class="mac-tree" id="macTree"></div></div>
+    <div id="menuAccessInfo" style="font-size:10.5px;color:var(--muted);padding:8px 0">Access will be set according to the selected role.</div>
+
+    <div class="sp-section">Account Settings</div>
+    <div class="f-row">
+      <div class="f-group">
+        <label class="f-label">Status</label>
+        <div class="toggle-wrap" style="margin-top:8px">
+          <label class="toggle"><input type="checkbox" id="fStatus" checked><div class="toggle-track"></div></label>
+          <span class="toggle-lbl">Active</span>
+        </div>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Temp Password</label>
+        <input class="f-input" id="fPw" type="text" placeholder="Auto-generated" readonly style="cursor:default;background:var(--surface2)">
+      </div>
+    </div>
+  </div>
+  <div class="sp-footer">
+    <button class="btn-secondary" onclick="Panel.close()">Cancel</button>
+    <button class="btn-secondary" id="delUserBtn" style="display:none;border-color:rgba(239,68,68,.4);color:#ef4444" onclick="UserMgr.remove()"><i class="fa-solid fa-trash"></i> Delete</button>
+    <div style="flex:1"></div>
+    <button class="btn-primary" onclick="UserMgr.save()"><i class="fa-solid fa-floppy-disk"></i> Save User</button>
+  </div>
+</div>
+
+<!-- ═══ RESET PASSWORD MODAL ═══ -->
+<div class="mini-modal-ov" id="resetPwModal">
+  <div class="mini-modal">
+    <div class="mm-hd">
+      <div style="width:32px;height:32px;border-radius:8px;background:rgba(245,158,11,.2);color:#f59e0b;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fa-solid fa-key"></i></div>
+      <div class="mm-title">Reset Password</div>
+      <button class="mm-close" onclick="closeResetModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="mm-body">
+      <p style="font-size:12px;color:var(--text);margin-bottom:14px">Reset password for <strong id="resetUserName"></strong></p>
+      <div class="f-group">
+        <label class="f-label">New Temporary Password</label>
+        <div style="display:flex;gap:8px">
+          <input class="f-input" id="newPwInput" placeholder="Enter or generate…" style="flex:1">
+          <button class="btn-secondary" onclick="genPw()" style="padding:8px 10px;font-size:11px;white-space:nowrap"><i class="fa-solid fa-dice"></i> Generate</button>
+        </div>
+      </div>
+      <div class="toggle-wrap" style="margin-top:4px">
+        <label class="toggle"><input type="checkbox" id="forceChange" checked><div class="toggle-track"></div></label>
+        <span style="font-size:11px;color:var(--muted)">Force change on next login</span>
+      </div>
+    </div>
+    <div class="mm-footer">
+      <button class="btn-secondary" onclick="closeResetModal()">Cancel</button>
+      <button class="btn-primary" onclick="confirmReset()" style="background:#f59e0b"><i class="fa-solid fa-key"></i> Reset Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ADD / EDIT ROLE MODAL ═══ -->
+<div class="role-modal-ov" id="roleModalOv">
+  <div class="role-modal">
+    <div class="mm-hd">
+      <div style="width:32px;height:32px;border-radius:8px;background:rgba(99,102,241,.2);color:#818cf8;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fa-solid fa-shield-halved"></i></div>
+      <div class="mm-title" id="roleModalTitle">Add Role</div>
+      <button class="mm-close" onclick="closeRoleModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="mm-body">
+      <input type="hidden" id="rModalId">
+      <div class="f-group">
+        <label class="f-label">Application *</label>
+        <select class="f-select" id="rModalAppId">
+          <option value="">— Select Application —</option>
+        </select>
+      </div>
+      <div class="f-row">
+        <div class="f-group"><label class="f-label">Role Name *</label><input class="f-input" id="rModalName" placeholder="e.g. Analyst"></div>
+        <div class="f-group">
+          <label class="f-label">Icon</label>
+          <select class="f-select" id="rModalIcon">
+            <option value="fa-user-shield">🛡 Admin</option>
+            <option value="fa-star">⭐ Executive</option>
+            <option value="fa-user-tie">👔 Manager</option>
+            <option value="fa-chart-bar">📊 Analyst</option>
+            <option value="fa-user" selected>👤 Staff</option>
+            <option value="fa-eye">👁 Viewer</option>
+            <option value="fa-lock">🔒 Restricted</option>
+            <option value="fa-crown">👑 Super Admin</option>
+          </select>
+        </div>
+      </div>
+      <div class="f-group"><label class="f-label">Description</label><input class="f-input" id="rModalDesc" placeholder="Brief role description"></div>
+      <div class="f-group">
+        <label class="f-label">Color</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" id="rModalColorPicker"></div>
+        <input type="hidden" id="rModalColor" value="#0ea5e9">
+      </div>
+      <div class="sp-section" style="margin-top:12px">Default Permissions</div>
+      <div id="rModalPerms" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div class="mm-footer">
+      <button class="btn-secondary" onclick="closeRoleModal()">Cancel</button>
+      <button class="btn-primary" onclick="RoleMgr.save()"><i class="fa-solid fa-floppy-disk"></i> Save Role</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ APP SHELL ═══ -->
+<div id="appShell">
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fa-solid fa-chart-line fa-beat-fade"></i></div>
+      <div class="logo-text"><span class="lt-name">eReport Analytics</span><span class="lt-sub">Business Intelligence Hub</span></div>
+      <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+    </div>
+    <nav class="sidebar-nav">
+      <ul class="nav">
+        <li class="nav-section">Main</li>
+        <li class="nav-item"><a class="nav-link" href="#"><span class="nav-icon"><i class="fa-solid fa-house"></i></span><span class="nav-label">Dashboard</span></a></li>
+        <li class="nav-section">Admin</li>
+        <li class="nav-item"><a class="nav-link" href="setting-menus.html"><span class="nav-icon"><i class="fa-solid fa-layer-group"></i></span><span class="nav-label">Apps & Menus</span></a></li>
+        <li class="nav-item"><a class="nav-link active" href="#"><span class="nav-icon"><i class="fa-solid fa-users-gear"></i></span><span class="nav-label">Users & Roles</span></a></li>
+        <li class="nav-item"><a class="nav-link" href="#"><span class="nav-icon"><i class="fa-solid fa-server"></i></span><span class="nav-label">System Monitor</span></a></li>
+      </ul>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-strip">
+        <div class="us-avatar">SA</div>
+        <div class="us-info"><div class="us-name">System Admin</div><div class="us-role">Administrator</div></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <div class="breadcrumb"><span>Admin</span><span class="bc-sep">/</span><span class="bc-cur">User Management</span></div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-date" id="tbDateChip"></div>
+        <button class="tb-btn" onclick="toggleTheme()"><i class="fa-regular fa-moon"></i></button>
+        <button class="tb-btn" style="position:relative"><i class="fa-regular fa-bell"></i><span class="notif-dot"></span></button>
+        <div class="tb-div"></div>
+        <div class="tb-avatar">SA</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="section-head">
+        <span class="section-title"><i class="fa-solid fa-users-gear" style="color:var(--accent);margin-right:6px"></i>User Management</span>
+        <span class="section-tag">[Users · Roles · Access Control · Audit]</span>
+        <div class="section-line"></div>
+      </div>
+
+      <!-- STAT STRIP -->
+      <div class="stat-strip" id="statStrip"></div>
+
+      <!-- PAGE TABS -->
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:14px">
+        <div class="page-tab-bar">
+          <button class="page-tab on" onclick="switchTab('users',this)"><i class="fa-solid fa-users"></i>User Directory</button>
+          <button class="page-tab" onclick="switchTab('roles',this)"><i class="fa-solid fa-shield-halved"></i>Roles & Permissions</button>
+          <button class="page-tab" onclick="switchTab('insights',this)"><i class="fa-solid fa-lightbulb"></i>Smart Insights</button>
+          <button class="page-tab" onclick="switchTab('audit',this);AuditLog.render()"><i class="fa-solid fa-clock-rotate-left"></i>Audit Log</button>
+        </div>
+
+        <!-- ─── TAB 1: USERS ─── -->
+        <div class="tab-pane on" id="tab-users" style="padding:14px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+            <div class="search-box" style="flex:1;min-width:200px">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input id="userSearch" placeholder="Search users…" oninput="UserMgr.filter(this.value)">
+            </div>
+            <select class="form-select" id="userAppFilter" onchange="UserMgr.filterApp(this.value)" style="width:auto;padding:6px 10px;font-size:11.5px">
+              <option value="">All Applications</option>
+            </select>
+            <select class="form-select" id="roleFilter" onchange="UserMgr.filterRole(this.value)" style="width:auto;padding:6px 10px;font-size:11.5px">
+              <option value="">All Roles</option>
+            </select>
+            <select class="form-select" id="statusFilter" onchange="UserMgr.filterStatus(this.value)" style="width:auto;padding:6px 10px;font-size:11.5px">
+              <option value="">All Status</option>
+              <option value="active">Active</option>
+              <option value="blocked">Blocked</option>
+            </select>
+            <button class="btn-primary" onclick="Panel.open(null)" style="padding:7px 14px;font-size:11.5px"><i class="fa-solid fa-user-plus"></i> Add User</button>
+          </div>
+          <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px">
+            <table class="usr-tbl" id="userTable">
+              <thead><tr>
+                <th>User</th><th>Contact</th><th>Application</th><th>Role</th>
+                <th>Department</th><th>Last Login</th><th>Status</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="userTableBody"></tbody>
+            </table>
+          </div>
+          <div id="userCount" style="font-size:10.5px;color:var(--muted);margin-top:8px;text-align:right"></div>
+        </div>
+
+        <!-- ─── TAB 2: ROLES ─── -->
+        <div class="tab-pane" id="tab-roles" style="padding:14px">
+          <!-- App filter for roles -->
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+            <span style="font-size:11px;font-weight:700;color:var(--muted)">Filter by Application:</span>
+            <div class="app-pill-bar" id="roleAppPillBar" style="margin-bottom:0;flex:1"></div>
+            <button class="btn-primary" onclick="openRoleModal(null)" style="padding:7px 14px;font-size:11.5px"><i class="fa-solid fa-plus"></i> Add Role</button>
+          </div>
+          <div class="roles-layout" id="rolesLayout"></div>
+        </div>
+
+        <!-- ─── TAB 3: INSIGHTS ─── -->
+        <div class="tab-pane" id="tab-insights" style="padding:14px">
+          <div class="insight-strip" id="insightStrip"></div>
+        </div>
+
+        <!-- ─── TAB 4: AUDIT LOG ─── -->
+        <div class="tab-pane" id="tab-audit" style="padding:14px">
+          <div id="auditKpiRow"></div>
+          <div class="audit-filters">
+            <select class="form-select" id="auditActionFilter" onchange="AuditLog.applyFilters()" style="font-size:11px;padding:5px 9px">
+              <option value="">All Actions</option>
+              <option>CREATE</option><option>UPDATE</option><option>DELETE</option>
+              <option>ACTIVATE</option><option>DEACTIVATE</option>
+            </select>
+            <select class="form-select" id="auditEntityFilter" onchange="AuditLog.applyFilters()" style="font-size:11px;padding:5px 9px">
+              <option value="">All Entities</option>
+              <option>User</option><option>Role</option><option>Application</option><option>Menu</option>
+            </select>
+            <select class="form-select" id="auditAppFilter" onchange="AuditLog.applyFilters()" style="font-size:11px;padding:5px 9px">
+              <option value="">All Applications</option>
+            </select>
+            <select class="form-select" id="auditUserFilter" onchange="AuditLog.applyFilters()" style="font-size:11px;padding:5px 9px">
+              <option value="">All Users</option>
+            </select>
+            <input type="date" class="form-select" id="auditDateFrom" onchange="AuditLog.applyFilters()" style="font-size:11px;padding:5px 9px" title="From date">
+            <input type="date" class="form-select" id="auditDateTo" onchange="AuditLog.applyFilters()" style="font-size:11px;padding:5px 9px" title="To date">
+            <button class="btn-secondary" onclick="AuditLog.clearFilters()" style="font-size:11px;padding:5px 10px"><i class="fa-solid fa-filter-circle-xmark"></i> Clear</button>
+            <div style="flex:1"></div>
+            <button class="btn-secondary" onclick="AuditLog.exportCSV()" style="font-size:11px;padding:5px 10px"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+          </div>
+          <div class="audit-log-wrap" id="auditLogBody"></div>
+        </div>
+
+      </div><!-- end tabs container -->
+    </div><!-- end page-content -->
+  </div><!-- end main -->
+</div><!-- end appShell -->
+
+<div id="toastContainer"></div>
+
+<script>
+/* ════════════════════════════════════════
+   APPS DATA (shared from setting-menus)
+════════════════════════════════════════ */
+const APPS = [
+  {id:1, code:'ERP',     name:'ERP System',       color:'#0ea5e9', status:'active'},
+  {id:2, code:'CRM',     name:'CRM Portal',        color:'#22c55e', status:'active'},
+  {id:3, code:'HRM',     name:'HR Management',     color:'#9333ea', status:'active'},
+  {id:4, code:'RPT',     name:'Reports Module',    color:'#f59e0b', status:'active'},
+  {id:5, code:'ADM',     name:'Admin Console',     color:'#ef4444', status:'active'},
+];
+
+/* ════════════════════════════════════════
+   ROLES DATA (per Application)
+════════════════════════════════════════ */
+let ROLES_DATA = [
+  {id:1, appId:1, name:'Admin',    icon:'fa-user-shield', color:'#dc2626', desc:'Full ERP access',        perms:{canDownload:true, canPrint:true, canExport:true, isAdmin:true}},
+  {id:2, appId:1, name:'Manager',  icon:'fa-user-tie',    color:'#9333ea', desc:'Manage transactions',    perms:{canDownload:true, canPrint:true, canExport:true, isAdmin:false}},
+  {id:3, appId:1, name:'Analyst',  icon:'fa-chart-bar',   color:'#0ea5e9', desc:'Analytics & reporting', perms:{canDownload:true, canPrint:true, canExport:true, isAdmin:false}},
+  {id:4, appId:1, name:'Viewer',   icon:'fa-eye',         color:'#64748b', desc:'Read-only',             perms:{canDownload:false, canPrint:false, canExport:false, isAdmin:false}},
+  {id:5, appId:2, name:'Admin',    icon:'fa-user-shield', color:'#dc2626', desc:'Full CRM access',       perms:{canDownload:true, canPrint:true, canExport:true, isAdmin:true}},
+  {id:6, appId:2, name:'Sales Rep',icon:'fa-handshake',   color:'#22c55e', desc:'Manage leads & deals',  perms:{canDownload:true, canPrint:true, canExport:false, isAdmin:false}},
+  {id:7, appId:2, name:'Viewer',   icon:'fa-eye',         color:'#64748b', desc:'Read-only CRM',         perms:{canDownload:false, canPrint:false, canExport:false, isAdmin:false}},
+  {id:8, appId:3, name:'HR Admin', icon:'fa-user-shield', color:'#dc2626', desc:'Full HR access',        perms:{canDownload:true, canPrint:true, canExport:true, isAdmin:true}},
+  {id:9, appId:3, name:'Staff',    icon:'fa-user',        color:'#14b8a6', desc:'Self-service HR',       perms:{canDownload:false, canPrint:true, canExport:false, isAdmin:false}},
+  {id:10,appId:4, name:'Report Admin',icon:'fa-user-shield',color:'#dc2626',desc:'Manage all reports',  perms:{canDownload:true, canPrint:true, canExport:true, isAdmin:true}},
+  {id:11,appId:4, name:'Analyst',  icon:'fa-chart-bar',   color:'#f59e0b', desc:'Run & view reports',   perms:{canDownload:true, canPrint:true, canExport:true, isAdmin:false}},
+  {id:12,appId:5, name:'Super Admin',icon:'fa-crown',     color:'#ef4444', desc:'Full system control',  perms:{canDownload:true, canPrint:true, canExport:true, isAdmin:true}},
+];
+let nextRoleId = 13;
+
+/* ════════════════════════════════════════
+   USERS DATA
+════════════════════════════════════════ */
+let USER_DATA = [
+  {id:1, first:'Mohamed',  last:'Shehabi',    username:'MSHEHABI',   email:'m.shehabi@company.com',    mobile:'+1 555 0101', dept:'IT',         branch:'Main Office', appId:1, roleId:1, status:'active',  lastLogin:new Date(Date.now()-86400000*.5),  perms:{canDownload:true,canPrint:true,canExport:true,isAdmin:true},  menuItems:['home','staff','products','settings-users']},
+  {id:2, first:'Ahmed',    last:'Al-Mansouri', username:'AAMANSOURI', email:'a.mansouri@company.com',   mobile:'+1 555 0102', dept:'Operations', branch:'Main Office', appId:1, roleId:2, status:'active',  lastLogin:new Date(Date.now()-86400000*1),   perms:{canDownload:true,canPrint:true,canExport:true,isAdmin:false}, menuItems:['home','staff','products','budget']},
+  {id:3, first:'Fatima',   last:'Al-Khalifa',  username:'FKHALIFA',   email:'f.khalifa@company.com',    mobile:'+1 555 0103', dept:'Finance',    branch:'Branch A',    appId:1, roleId:3, status:'active',  lastLogin:new Date(Date.now()-86400000*3),   perms:{canDownload:true,canPrint:true,canExport:true,isAdmin:false}, menuItems:['home','products','budget']},
+  {id:4, first:'Khalid',   last:'Al-Rashid',   username:'KRASHID',    email:'k.rashid@company.com',     mobile:'+1 555 0104', dept:'Sales',      branch:'Branch B',    appId:2, roleId:6, status:'active',  lastLogin:new Date(Date.now()-86400000*7),   perms:{canDownload:true,canPrint:false,canExport:false,isAdmin:false},menuItems:['home','partners']},
+  {id:5, first:'Sara',     last:'Al-Zayani',   username:'SZAYANI',    email:'s.zayani@company.com',     mobile:'+1 555 0105', dept:'Marketing',  branch:'Main Office', appId:2, roleId:5, status:'active',  lastLogin:new Date(Date.now()-86400000*2),   perms:{canDownload:true,canPrint:true,canExport:true,isAdmin:true},  menuItems:['home','partners','campaign','board']},
+  {id:6, first:'Hassan',   last:'Al-Mirza',    username:'HMIRZA',     email:'h.mirza@company.com',      mobile:'+1 555 0106', dept:'HR',         branch:'Main Office', appId:3, roleId:8, status:'blocked', lastLogin:new Date(Date.now()-86400000*35),  perms:{canDownload:true,canPrint:true,canExport:true,isAdmin:true},  menuItems:['home','staff']},
+  {id:7, first:'Noura',    last:'Al-Dosari',   username:'NDOSARI',    email:'n.dosari@company.com',     mobile:'+1 555 0107', dept:'Operations', branch:'Branch A',    appId:3, roleId:9, status:'active',  lastLogin:new Date(Date.now()-86400000*10),  perms:{canDownload:false,canPrint:true,canExport:false,isAdmin:false},menuItems:['home']},
+  {id:8, first:'Yusuf',    last:'Al-Baker',    username:'YBAKER',     email:'y.baker@company.com',      mobile:'+1 555 0108', dept:'Finance',    branch:'Branch B',    appId:4, roleId:11,status:'active',  lastLogin:new Date(Date.now()-86400000*40),  perms:{canDownload:true,canPrint:true,canExport:true,isAdmin:false}, menuItems:['home','budget']},
+];
+let nextUserId = 9;
+
+/* ════════════════════════════════════════
+   AUDIT LOG (shared with menus page)
+════════════════════════════════════════ */
+let AUDIT_LOG = [
+  {id:1, action:'CREATE', entity:'User',   entityName:'Mohamed Shehabi',   appId:1, userId:'SYSTEM', userName:'System Admin', timestamp:new Date(Date.now()-86400000*5), detail:'User onboarded with Admin role in ERP System'},
+  {id:2, action:'CREATE', entity:'Role',   entityName:'Sales Rep',          appId:2, userId:'SYSTEM', userName:'System Admin', timestamp:new Date(Date.now()-86400000*4), detail:'New role created for CRM Portal'},
+  {id:3, action:'CREATE', entity:'User',   entityName:'Khalid Al-Rashid',   appId:2, userId:'SYSTEM', userName:'System Admin', timestamp:new Date(Date.now()-86400000*3), detail:'User assigned Sales Rep role in CRM Portal'},
+  {id:4, action:'UPDATE', entity:'User',   entityName:'Hassan Al-Mirza',    appId:3, userId:'MSHEHABI', userName:'Mohamed Shehabi', timestamp:new Date(Date.now()-86400000*2), detail:'User status changed', changes:{from:'active',to:'blocked'}},
+  {id:5, action:'CREATE', entity:'User',   entityName:'Sara Al-Zayani',     appId:2, userId:'MSHEHABI', userName:'Mohamed Shehabi', timestamp:new Date(Date.now()-86400000*1), detail:'User onboarded with Admin role in CRM Portal'},
+  {id:6, action:'UPDATE', entity:'Role',   entityName:'Analyst',            appId:1, userId:'MSHEHABI', userName:'Mohamed Shehabi', timestamp:new Date(Date.now()-86400000*.5), detail:'Permissions updated for ERP Analyst role'},
+];
+let nextAuditId = 7;
+
+const CURRENT_USER = {id:'MSHEHABI', name:'Mohamed Shehabi'};
+
+function addAudit(action, entity, entityName, appId, detail, changes) {
+  AUDIT_LOG.unshift({
+    id: nextAuditId++,
+    action, entity, entityName, appId,
+    userId: CURRENT_USER.id,
+    userName: CURRENT_USER.name,
+    timestamp: new Date(),
+    detail,
+    changes: changes || null
+  });
+}
+
+const ALL_MENUS = [
+  {pageId:'home',      label:'Home',       icon:'fa-house',         section:'Dashboards'},
+  {pageId:'staff',     label:'Staff',      icon:'fa-users',         section:'Dashboards'},
+  {pageId:'products',  label:'Products',   icon:'fa-shield-halved', section:'Dashboards'},
+  {pageId:'partners',  label:'Partners',   icon:'fa-handshake',     section:'Dashboards'},
+  {pageId:'budget',    label:'Budget',     icon:'fa-wallet',        section:'Analytics'},
+  {pageId:'campaign',  label:'Campaigns',  icon:'fa-bullhorn',      section:'Analytics'},
+  {pageId:'board',     label:'Board',      icon:'fa-chart-pie',     section:'Analytics'},
+  {pageId:'settings-users', label:'User Master', icon:'fa-user-gear', section:'Admin'},
+];
+
+const PERM_DEFS = [
+  {key:'canDownload', label:'Download Files',   icon:'fa-download'},
+  {key:'canPrint',    label:'Print Reports',    icon:'fa-print'},
+  {key:'canExport',   label:'Export to Excel',  icon:'fa-file-excel'},
+  {key:'isAdmin',     label:'Admin Access',     icon:'fa-shield-halved'},
+];
+
+const ROLE_COLORS_PALETTE = ['#dc2626','#f59e0b','#9333ea','#0ea5e9','#22c55e','#64748b','#f97316','#14b8a6','#ec4899','#6366f1'];
+
+/* ════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════ */
+function getApp(id)  { return APPS.find(a=>a.id===id); }
+function getRole(id) { return ROLES_DATA.find(r=>r.id===id); }
+function getInitials(first,last){ return ((first||'?')[0]+(last||'?')[0]).toUpperCase(); }
+function colorFromName(name){ const cols=['#0ea5e9','#22c55e','#9333ea','#f59e0b','#14b8a6','#ec4899','#6366f1','#f97316']; let h=0; for(const c of name) h=c.charCodeAt(0)+((h<<5)-h); return cols[Math.abs(h)%cols.length]; }
+function daysSince(date){ return Math.floor((Date.now()-new Date(date).getTime())/86400000); }
+function fmtDate(d){ return new Date(d).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function llBadge(date){
+  const d=daysSince(date);
+  if(d===0) return `<span class="ll-badge">Today</span>`;
+  if(d<=30)  return `<span class="ll-badge">${d}d ago</span>`;
+  return `<span class="ll-badge ll-danger"><i class="fa-solid fa-circle-exclamation" style="font-size:9px"></i> ${d}d ago</span>`;
+}
+function genTempPw(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#!'; return Array.from({length:10},()=>c[Math.floor(Math.random()*c.length)]).join(''); }
+
+/* ════════════════════════════════════════
+   TOAST
+════════════════════════════════════════ */
+function showToast(msg, type='info'){
+  const icons={success:'fa-circle-check',error:'fa-circle-xmark',info:'fa-circle-info',warn:'fa-triangle-exclamation'};
+  const colors={success:'#22c55e',error:'#ef4444',info:'#0ea5e9',warn:'#f59e0b'};
+  const t=document.createElement('div'); t.className=`toast ${type}`;
+  t.innerHTML=`<i class="fa-solid ${icons[type]}" style="color:${colors[type]};font-size:15px;flex-shrink:0"></i><span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(20px)'; t.style.transition='.3s'; setTimeout(()=>t.remove(),300); },3500);
+}
+const showSuccess=m=>showToast(m,'success');
+const showError=m=>showToast(m,'error');
+const showInfo=m=>showToast(m,'info');
+const showWarn=m=>showToast(m,'warn');
+
+/* ════════════════════════════════════════
+   POPULATE APP SELECTS
+════════════════════════════════════════ */
+function populateAppSelects(){
+  const opts = APPS.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+  ['fAppId','rModalAppId','userAppFilter','auditAppFilter'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const isFilter = id.includes('Filter');
+    const base = isFilter ? '<option value="">All Applications</option>' : '<option value="">— Select Application —</option>';
+    el.innerHTML = base + opts;
+  });
+  populateRoleFilter();
+  populateAuditUserFilter();
+  buildRoleAppPills();
+}
+
+function populateRoleFilter(){
+  const sel=document.getElementById('roleFilter'); if(!sel) return;
+  sel.innerHTML='<option value="">All Roles</option>';
+  const seen=new Set();
+  ROLES_DATA.forEach(r=>{ if(!seen.has(r.name)){seen.add(r.name); sel.innerHTML+=`<option>${r.name}</option>`; } });
+}
+
+function populateAuditUserFilter(){
+  const sel=document.getElementById('auditUserFilter'); if(!sel) return;
+  sel.innerHTML='<option value="">All Users</option>';
+  const seen=new Set();
+  AUDIT_LOG.forEach(l=>{ if(!seen.has(l.userId)){seen.add(l.userId); sel.innerHTML+=`<option value="${l.userId}">${l.userName}</option>`; } });
+}
+
+/* ════════════════════════════════════════
+   PANEL (Add/Edit User)
+════════════════════════════════════════ */
+const Panel = {
+  _editing: null,
+  open(id) {
+    Panel._editing = id;
+    const u = id ? USER_DATA.find(x=>x.id===id) : null;
+    document.getElementById('spTitle').textContent = id ? `Edit — ${u?.first} ${u?.last}` : 'Add New User';
+    document.getElementById('spIc').innerHTML = `<i class="fa-solid ${id?'fa-user-pen':'fa-user-plus'}"></i>`;
+    document.getElementById('delUserBtn').style.display = id ? 'flex' : 'none';
+
+    document.getElementById('fId').value       = u?.id||'';
+    document.getElementById('fFirst').value    = u?.first||'';
+    document.getElementById('fLast').value     = u?.last||'';
+    document.getElementById('fUsername').value = u?.username||'';
+    document.getElementById('fEmail').value    = u?.email||'';
+    document.getElementById('fMobile').value   = u?.mobile||'';
+    document.getElementById('fDept').value     = u?.dept||'';
+    document.getElementById('fBranch').value   = u?.branch||'';
+    document.getElementById('fAppId').value    = u?.appId||'';
+    document.getElementById('fStatus').checked = u ? u.status==='active' : true;
+    document.getElementById('fPw').value       = u ? '••••••••••' : genTempPw();
+    document.getElementById('fRole').value     = '';
+
+    onPanelAppChange(u?.roleId);
+    renderPermRows(u?.perms || {canDownload:false,canPrint:true,canExport:false,isAdmin:false});
+    renderMacTree(u?.menuItems||['home']);
+    document.getElementById('useRoleDefault').checked=true;
+    toggleMenuOverride();
+
+    document.getElementById('panelOverlay').classList.add('open');
+    document.getElementById('sidePanel').classList.add('open');
+  },
+  close() {
+    document.getElementById('panelOverlay').classList.remove('open');
+    document.getElementById('sidePanel').classList.remove('open');
+    Panel._editing=null;
+  }
+};
+
+function onPanelAppChange(selectRoleId) {
+  const appId = parseInt(document.getElementById('fAppId').value);
+  const roles = ROLES_DATA.filter(r=>r.appId===appId);
+  const grid = document.getElementById('roleGrid');
+  const noMsg = document.getElementById('noRolesMsg');
+  if(!appId || roles.length===0){
+    grid.innerHTML='';
+    noMsg.style.display = appId ? 'block' : 'none';
+  } else {
+    noMsg.style.display='none';
+    grid.innerHTML = roles.map(r=>`
+      <div class="role-opt" onclick="selectRole(${r.id},this)" data-rid="${r.id}">
+        <div class="role-opt-ic"><i class="fa-solid ${r.icon}" style="color:${r.color}"></i></div>
+        <div class="role-opt-name">${r.name}</div>
+        <div class="role-opt-desc">${r.desc}</div>
+      </div>`).join('');
+    if(selectRoleId){
+      const el=grid.querySelector(`[data-rid="${selectRoleId}"]`);
+      if(el){ el.classList.add('sel'); document.getElementById('fRole').value=selectRoleId; }
+    }
+  }
+}
+
+function selectRole(roleId, el) {
+  document.querySelectorAll('.role-opt').forEach(o=>o.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('fRole').value = roleId;
+  const r = getRole(roleId);
+  if(r) renderPermRows(r.perms);
+}
+
+function renderPermRows(perms) {
+  const p = perms||{};
+  document.getElementById('permRows').innerHTML = PERM_DEFS.map(def=>`
+    <div class="perm-row" style="border-bottom:1px solid var(--border)">
+      <div style="flex:1;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600">
+        <i class="fa-solid ${def.icon}" style="color:var(--accent);font-size:11px;width:14px;text-align:center"></i>${def.label}
+      </div>
+      <div class="toggle-wrap">
+        <label class="toggle"><input type="checkbox" ${p[def.key]?'checked':''} data-perm="${def.key}"><div class="toggle-track"></div></label>
+      </div>
+    </div>`).join('');
+}
+
+function renderMacTree(menuItems) {
+  const sections=[...new Set(ALL_MENUS.map(m=>m.section))];
+  const secColors={Dashboards:'#0ea5e9',Analytics:'#9333ea',Admin:'#f59e0b'};
+  document.getElementById('macTree').innerHTML = sections.map(sec=>{
+    const items=ALL_MENUS.filter(m=>m.section===sec);
+    const secAll=items.every(m=>menuItems.includes(m.pageId));
+    return `<div class="mac-section"><span>${sec}</span>
+      <div class="toggle-wrap">
+        <label class="toggle"><input type="checkbox" ${secAll?'checked':''} onchange="toggleSection('${sec}',this.checked)"><div class="toggle-track"></div></label>
+        <span style="font-size:10px;color:var(--muted)">All</span>
+      </div></div>
+    ${items.map(m=>`<div class="mac-item">
+      <div class="mac-icon" style="background:${secColors[sec]||'#64748b'}18;color:${secColors[sec]||'#64748b'}"><i class="fa-solid ${m.icon}"></i></div>
+      <span class="mac-lbl">${m.label}</span>
+      <div class="toggle-wrap"><label class="toggle"><input type="checkbox" data-page="${m.pageId}" ${menuItems.includes(m.pageId)?'checked':''}><div class="toggle-track"></div></label></div>
+    </div>`).join('')}`;
+  }).join('');
+}
+
+function toggleSection(sec, checked){
+  ALL_MENUS.filter(m=>m.section===sec).forEach(m=>{
+    const cb=document.querySelector(`#macTree input[data-page="${m.pageId}"]`);
+    if(cb) cb.checked=checked;
+  });
+}
+
+function toggleMenuOverride(){
+  const useDefault=document.getElementById('useRoleDefault').checked;
+  document.getElementById('menuAccessWrap').style.display=useDefault?'none':'block';
+  document.getElementById('menuAccessInfo').style.display=useDefault?'block':'none';
+  if(!useDefault){
+    const roleId=parseInt(document.getElementById('fRole').value);
+    const r=getRole(roleId);
+    renderMacTree(r ? (r.defaultMenus||['home']) : ['home']);
+  }
+}
+
+/* ════════════════════════════════════════
+   USER MANAGER
+════════════════════════════════════════ */
+let _uTextFilter='', _uRoleFilter='', _uStatusFilter='', _uAppFilter='';
+
+const UserMgr = {
+  save() {
+    const id      = parseInt(document.getElementById('fId').value)||null;
+    const first   = document.getElementById('fFirst').value.trim();
+    const last    = document.getElementById('fLast').value.trim();
+    const username= document.getElementById('fUsername').value.trim();
+    const email   = document.getElementById('fEmail').value.trim();
+    const appId   = parseInt(document.getElementById('fAppId').value)||null;
+    const roleId  = parseInt(document.getElementById('fRole').value)||null;
+
+    if(!first||!last||!username||!email) { showError('Name, username and email are required.'); return; }
+    if(!appId)  { showError('Please select an Application.'); return; }
+    if(!roleId) { showError('Please select a Role.'); return; }
+
+    const perms={};
+    document.querySelectorAll('#permRows input[data-perm]').forEach(cb=>{perms[cb.dataset.perm]=cb.checked;});
+    const useDefault=document.getElementById('useRoleDefault').checked;
+    const menuItems=useDefault?['home']:Array.from(document.querySelectorAll('#macTree input[data-page]:checked')).map(cb=>cb.dataset.page);
+
+    const existing = id ? USER_DATA.find(u=>u.id===id) : null;
+    const obj={
+      id:id||nextUserId++, first, last, username, email,
+      mobile:  document.getElementById('fMobile').value.trim(),
+      dept:    document.getElementById('fDept').value,
+      branch:  document.getElementById('fBranch').value,
+      appId, roleId,
+      status: document.getElementById('fStatus').checked?'active':'blocked',
+      lastLogin: id ? (existing?.lastLogin||new Date()) : new Date(),
+      perms, menuItems
+    };
+
+    if(id){ const idx=USER_DATA.findIndex(u=>u.id===id); if(idx>=0) USER_DATA[idx]=obj; }
+    else  USER_DATA.push(obj);
+
+    const app=getApp(appId); const role=getRole(roleId);
+    addAudit(id?'UPDATE':'CREATE','User',`${first} ${last}`,appId,
+      `User ${id?'updated':'onboarded'} with role "${role?.name}" in ${app?.name}`,
+      id&&existing?{from:getRole(existing.roleId)?.name||'—',to:role?.name}:null
+    );
+
+    Panel.close();
+    UserMgr.render(); renderStats(); renderRolesList(); renderInsights();
+    populateRoleFilter(); populateAuditUserFilter();
+    showSuccess(`User "${first} ${last}" ${id?'updated':'onboarded'} successfully.`);
+  },
+
+  remove() {
+    const id=parseInt(document.getElementById('fId').value);
+    const u=USER_DATA.find(x=>x.id===id); if(!u) return;
+    if(!confirm(`Delete user "${u.first} ${u.last}"? This cannot be undone.`)) return;
+    const app=getApp(u.appId);
+    addAudit('DELETE','User',`${u.first} ${u.last}`,u.appId,`User deleted from ${app?.name||'—'}`);
+    USER_DATA=USER_DATA.filter(x=>x.id!==id);
+    Panel.close(); UserMgr.render(); renderStats(); renderRolesList(); renderInsights();
+    showSuccess('User deleted.');
+  },
+
+  toggle(id) {
+    const u=USER_DATA.find(x=>x.id===id); if(!u) return;
+    const prev=u.status;
+    u.status=u.status==='active'?'blocked':'active';
+    const app=getApp(u.appId);
+    addAudit(u.status==='active'?'ACTIVATE':'DEACTIVATE','User',`${u.first} ${u.last}`,u.appId,
+      `User ${u.status==='active'?'activated':'blocked'} in ${app?.name||'—'}`,
+      {from:prev, to:u.status}
+    );
+    UserMgr.render(); renderStats(); renderRolesList(); renderInsights();
+    showInfo(`${u.first} ${u.last} ${u.status==='active'?'activated':'blocked'}.`);
+  },
+
+  filter(q){ _uTextFilter=q.toLowerCase(); UserMgr.render(); },
+  filterRole(r){ _uRoleFilter=r; UserMgr.render(); },
+  filterStatus(s){ _uStatusFilter=s; UserMgr.render(); },
+  filterApp(a){ _uAppFilter=a; UserMgr.render(); },
+
+  render() {
+    const tbody=document.getElementById('userTableBody');
+    let items=USER_DATA.filter(u=>{
+      if(_uTextFilter&&!(u.first+' '+u.last+' '+u.username+' '+u.email).toLowerCase().includes(_uTextFilter)) return false;
+      if(_uAppFilter && String(u.appId)!==_uAppFilter) return false;
+      if(_uRoleFilter){ const r=getRole(u.roleId); if(!r||r.name!==_uRoleFilter) return false; }
+      if(_uStatusFilter&&u.status!==_uStatusFilter) return false;
+      return true;
+    });
+    document.getElementById('userCount').textContent=`Showing ${items.length} of ${USER_DATA.length} users`;
+    if(!items.length){ tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)"><i class="fa-solid fa-users-slash" style="font-size:24px;opacity:.3;display:block;margin-bottom:8px"></i>No users found</td></tr>`; return; }
+
+    tbody.innerHTML=items.map(u=>{
+      const bg=colorFromName(u.first+u.last);
+      const role=getRole(u.roleId);
+      const app=getApp(u.appId);
+      return `<tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="uav" style="background:${bg}">${getInitials(u.first,u.last)}</div>
+            <div>
+              <div style="font-weight:700;font-size:12px">${u.first} ${u.last}</div>
+              <div style="font-size:10px;color:var(--muted)">@${u.username}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div style="font-size:11px">${u.email}</div>
+          <div style="font-size:10px;color:var(--muted)">${u.mobile||'—'}</div>
+        </td>
+        <td>
+          ${app?`<div style="display:flex;align-items:center;gap:5px">
+            <div style="width:7px;height:7px;border-radius:50%;background:${app.color};flex-shrink:0"></div>
+            <span style="font-size:11px;font-weight:600">${app.name}</span>
+          </div>`:'<span style="color:var(--muted);font-size:11px">—</span>'}
+        </td>
+        <td>
+          ${role?`<span class="role-chip" style="background:${role.color}15;color:${role.color}">
+            <i class="fa-solid ${role.icon}" style="font-size:9px"></i>${role.name}
+          </span>`:'<span style="color:var(--muted)">—</span>'}
+        </td>
+        <td style="font-size:11px;color:var(--muted)">${u.dept||'—'}</td>
+        <td>${llBadge(u.lastLogin)}</td>
+        <td>
+          <div class="toggle-wrap">
+            <label class="toggle"><input type="checkbox" ${u.status==='active'?'checked':''} onchange="UserMgr.toggle(${u.id})"><div class="toggle-track"></div></label>
+            <span style="font-size:10.5px;font-weight:600;color:${u.status==='active'?'#16a34a':'#ef4444'}">${u.status==='active'?'Active':'Blocked'}</span>
+          </div>
+        </td>
+        <td>
+          <div class="cell-actions">
+            <button class="act-btn" onclick="Panel.open(${u.id})" title="Edit User"><i class="fa-solid fa-pen"></i></button>
+            <button class="act-btn" onclick="openResetModal(${u.id})" title="Reset Password"><i class="fa-solid fa-key"></i></button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+};
+
+/* ════════════════════════════════════════
+   RESET PASSWORD MODAL
+════════════════════════════════════════ */
+let _resetTargetId=null;
+function openResetModal(id){
+  _resetTargetId=id; const u=USER_DATA.find(x=>x.id===id); if(!u) return;
+  document.getElementById('resetUserName').textContent=`${u.first} ${u.last} (@${u.username})`;
+  document.getElementById('newPwInput').value=genTempPw();
+  document.getElementById('resetPwModal').classList.add('open');
+}
+function closeResetModal(){ document.getElementById('resetPwModal').classList.remove('open'); _resetTargetId=null; }
+function genPw(){ document.getElementById('newPwInput').value=genTempPw(); }
+function confirmReset(){
+  const u=USER_DATA.find(x=>x.id===_resetTargetId); if(!u) return;
+  addAudit('UPDATE','User',`${u.first} ${u.last}`,u.appId,'Password reset');
+  closeResetModal();
+  showSuccess(`Password for "${u.first} ${u.last}" reset successfully.`);
+}
+
+/* ════════════════════════════════════════
+   ROLE MANAGER
+════════════════════════════════════════ */
+function openRoleModal(roleId) {
+  const r = roleId ? ROLES_DATA.find(x=>x.id===roleId) : null;
+  document.getElementById('roleModalTitle').textContent = r ? `Edit Role — ${r.name}` : 'Add New Role';
+  document.getElementById('rModalId').value    = r?.id||'';
+  document.getElementById('rModalAppId').value = r?.appId||'';
+  document.getElementById('rModalName').value  = r?.name||'';
+  document.getElementById('rModalIcon').value  = r?.icon||'fa-user';
+  document.getElementById('rModalDesc').value  = r?.desc||'';
+  document.getElementById('rModalColor').value = r?.color||'#0ea5e9';
+
+  // Color picker
+  const cp=document.getElementById('rModalColorPicker');
+  cp.innerHTML=ROLE_COLORS_PALETTE.map(c=>`
+    <div onclick="document.getElementById('rModalColor').value='${c}';document.querySelectorAll('#rModalColorPicker .cpick').forEach(x=>x.classList.remove('sel'));this.classList.add('sel')"
+      class="cpick ${(r?.color||'#0ea5e9')===c?'sel':''}"
+      style="width:24px;height:24px;border-radius:50%;background:${c};cursor:pointer;border:3px solid ${(r?.color||'#0ea5e9')===c?'#fff':'transparent'};outline:2px solid ${(r?.color||'#0ea5e9')===c?c:'transparent'};transition:all .15s"></div>
+  `).join('');
+
+  // Permission toggles in modal
+  const perms=r?.perms||{};
+  document.getElementById('rModalPerms').innerHTML=PERM_DEFS.map(def=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+      <i class="fa-solid ${def.icon}" style="color:var(--accent);font-size:11px;width:14px;text-align:center"></i>
+      <span style="flex:1;font-size:11px;font-weight:600">${def.label}</span>
+      <label class="toggle"><input type="checkbox" ${perms[def.key]?'checked':''} data-rperm="${def.key}"><div class="toggle-track"></div></label>
+    </div>`).join('');
+
+  document.getElementById('roleModalOv').classList.add('open');
+}
+
+function closeRoleModal(){ document.getElementById('roleModalOv').classList.remove('open'); }
+
+const RoleMgr = {
+  save() {
+    const id    = parseInt(document.getElementById('rModalId').value)||null;
+    const appId = parseInt(document.getElementById('rModalAppId').value)||null;
+    const name  = document.getElementById('rModalName').value.trim();
+    const icon  = document.getElementById('rModalIcon').value;
+    const desc  = document.getElementById('rModalDesc').value.trim();
+    const color = document.getElementById('rModalColor').value;
+
+    if(!appId) { showError('Please select an Application.'); return; }
+    if(!name)  { showError('Role name is required.'); return; }
+
+    const perms={};
+    document.querySelectorAll('#rModalPerms input[data-rperm]').forEach(cb=>{perms[cb.dataset.rperm]=cb.checked;});
+
+    const obj={id:id||nextRoleId++, appId, name, icon, color, desc, perms};
+    if(id){ const idx=ROLES_DATA.findIndex(r=>r.id===id); if(idx>=0) ROLES_DATA[idx]=obj; }
+    else  ROLES_DATA.push(obj);
+
+    const app=getApp(appId);
+    addAudit(id?'UPDATE':'CREATE','Role',name,appId,
+      `Role "${name}" ${id?'updated':'created'} for ${app?.name}`
+    );
+
+    closeRoleModal();
+    renderRolesList(); populateRoleFilter();
+    showSuccess(`Role "${name}" ${id?'updated':'created'} successfully.`);
+  },
+
+  remove(roleId) {
+    const r=ROLES_DATA.find(x=>x.id===roleId); if(!r) return;
+    const inUse=USER_DATA.some(u=>u.roleId===roleId);
+    if(inUse){ showError(`Cannot delete — ${USER_DATA.filter(u=>u.roleId===roleId).length} user(s) use this role.`); return; }
+    if(!confirm(`Delete role "${r.name}"?`)) return;
+    const app=getApp(r.appId);
+    addAudit('DELETE','Role',r.name,r.appId,`Role deleted from ${app?.name}`);
+    ROLES_DATA=ROLES_DATA.filter(x=>x.id!==roleId);
+    renderRolesList(); populateRoleFilter();
+    showSuccess(`Role "${r.name}" deleted.`);
+  }
+};
+
+/* ════════════════════════════════════════
+   ROLES TAB RENDER
+════════════════════════════════════════ */
+let _activeRoleAppFilter = null;
+let _activeRoleId = null;
+
+function buildRoleAppPills(){
+  const bar=document.getElementById('roleAppPillBar'); if(!bar) return;
+  bar.innerHTML=`<div class="app-pill ${_activeRoleAppFilter===null?'active':''}" style="${_activeRoleAppFilter===null?'background:#64748b;':'color:var(--muted)'}" onclick="setRoleAppFilter(null)">All Apps</div>`
+    + APPS.map(a=>`<div class="app-pill ${_activeRoleAppFilter===a.id?'active':''}" style="${_activeRoleAppFilter===a.id?`background:${a.color}`:''}" onclick="setRoleAppFilter(${a.id})">${a.name}</div>`).join('');
+}
+
+function setRoleAppFilter(appId){
+  _activeRoleAppFilter=appId; _activeRoleId=null;
+  buildRoleAppPills(); renderRolesList();
+}
+
+function renderRolesList(){
+  const layout=document.getElementById('rolesLayout'); if(!layout) return;
+  const filteredRoles=_activeRoleAppFilter ? ROLES_DATA.filter(r=>r.appId===_activeRoleAppFilter) : ROLES_DATA;
+
+  layout.innerHTML=`
+    <div class="role-list">
+      <div class="role-list-hd">
+        <span><i class="fa-solid fa-shield-halved" style="color:var(--accent);margin-right:6px"></i>Roles ${_activeRoleAppFilter?`— ${getApp(_activeRoleAppFilter)?.name}`:''}</span>
+        <span class="badge badge-blue">${filteredRoles.length}</span>
+      </div>
+      ${filteredRoles.length===0?`<div style="padding:24px;text-align:center;color:var(--muted);font-size:11px"><i class="fa-solid fa-shield-halved" style="font-size:24px;opacity:.2;display:block;margin-bottom:8px"></i>No roles for this application</div>`:''}
+      ${filteredRoles.map(r=>{
+        const uCount=USER_DATA.filter(u=>u.roleId===r.id).length;
+        const app=getApp(r.appId);
+        return `<div class="role-item ${_activeRoleId===r.id?'active':''}" onclick="selectActiveRole(${r.id})">
+          <div class="role-badge-l" style="background:${r.color}18;color:${r.color}"><i class="fa-solid ${r.icon}"></i></div>
+          <div style="flex:1;min-width:0">
+            <div class="role-info-name">${r.name}</div>
+            <div class="role-info-count" style="display:flex;align-items:center;gap:4px">
+              <span style="width:5px;height:5px;border-radius:50%;background:${app?.color};display:inline-block"></span>
+              ${app?.name||'—'} · ${uCount} user${uCount!==1?'s':''}
+            </div>
+          </div>
+          <span class="badge" style="background:${r.color}15;color:${r.color};font-size:9px">${uCount}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div id="rolePermPanel">${_activeRoleId?'':renderRoleEmptyState()}</div>`;
+
+  if(_activeRoleId) renderRolePerm(_activeRoleId);
+}
+
+function renderRoleEmptyState(){
+  return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;height:100%;min-height:300px;color:var(--muted)">
+    <i class="fa-solid fa-shield-halved" style="font-size:32px;opacity:.2"></i>
+    <span style="font-size:12px">Select a role to view permissions</span>
+  </div>`;
+}
+
+function selectActiveRole(id){ _activeRoleId=id; renderRolesList(); }
+
+function renderRolePerm(roleId){
+  const r=ROLES_DATA.find(x=>x.id===roleId); if(!r) return;
+  const uCount=USER_DATA.filter(u=>u.roleId===roleId).length;
+  const app=getApp(r.appId);
+  const PERM_COLS=[
+    {key:'canDownload',label:'Download',icon:'fa-download'},
+    {key:'canPrint',label:'Print',icon:'fa-print'},
+    {key:'canExport',label:'Export',icon:'fa-file-excel'},
+    {key:'isAdmin',label:'Admin',icon:'fa-shield-halved'},
+  ];
+  const colW=`1fr repeat(${PERM_COLS.length},70px)`;
+  const panel=document.getElementById('rolePermPanel');
+  panel.innerHTML=`
+    <div class="perm-full-matrix">
+      <div class="perm-mat-hd">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:36px;height:36px;border-radius:9px;background:${r.color}18;color:${r.color};display:flex;align-items:center;justify-content:center"><i class="fa-solid ${r.icon}"></i></div>
+          <div>
+            <div class="perm-mat-title">${r.name}</div>
+            <div style="font-size:10px;color:var(--muted);display:flex;align-items:center;gap:5px">
+              <span style="width:6px;height:6px;border-radius:50%;background:${app?.color}"></span>
+              ${app?.name||'—'} · ${r.desc} · ${uCount} user${uCount!==1?'s':''}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-secondary" onclick="openRoleModal(${roleId})" style="font-size:11px;padding:5px 10px"><i class="fa-solid fa-pen"></i> Edit</button>
+          <button class="btn-secondary" onclick="RoleMgr.remove(${roleId})" style="font-size:11px;padding:5px 10px;border-color:rgba(239,68,68,.4);color:#ef4444"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+
+      <!-- Users using this role -->
+      ${uCount>0?`<div style="padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface2)">
+        <div style="font-size:9.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Users with this role</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${USER_DATA.filter(u=>u.roleId===roleId).map(u=>`
+            <div style="display:flex;align-items:center;gap:5px;padding:3px 8px;background:var(--surface);border:1px solid var(--border);border-radius:20px;font-size:10.5px;font-weight:600">
+              <div style="width:18px;height:18px;border-radius:50%;background:${colorFromName(u.first+u.last)};display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff">${getInitials(u.first,u.last)}</div>
+              ${u.first} ${u.last}
+            </div>`).join('')}
+        </div>
+      </div>`:''}
+
+      <!-- Permission matrix header -->
+      <div style="display:grid;grid-template-columns:${colW};background:var(--tbl-head)">
+        <div style="padding:8px 12px;font-size:9.5px;font-weight:700;color:#e2e8f0;text-transform:uppercase;letter-spacing:.3px">Permission</div>
+        ${PERM_COLS.map(c=>`<div style="padding:8px 10px;font-size:9.5px;font-weight:700;color:#e2e8f0;text-transform:uppercase;letter-spacing:.3px;text-align:center;border-left:1px solid rgba(255,255,255,.08)">
+          <i class="fa-solid ${c.icon}" style="display:block;margin-bottom:2px;opacity:.7"></i>${c.label}</div>`).join('')}
+      </div>
+
+      <!-- Permission rows -->
+      ${PERM_DEFS.map(def=>{
+        const active=r.perms[def.key];
+        return `<div style="display:grid;grid-template-columns:${colW};border-bottom:1px solid var(--border)">
+          <div style="padding:8px 12px;display:flex;align-items:center;gap:7px;background:var(--surface2)">
+            <i class="fa-solid ${def.icon}" style="color:var(--accent);font-size:11px;width:14px;text-align:center"></i>
+            <span style="font-size:11px;font-weight:600">${def.label}</span>
+          </div>
+          ${PERM_COLS.map(c=>c.key===def.key?`<div style="display:flex;align-items:center;justify-content:center;padding:8px;border-left:1px solid var(--border)">
+            <div class="chk ${active?'on':''}" data-rid="${roleId}" data-perm="${def.key}" onclick="this.classList.toggle('on')"></div>
+          </div>`:`<div style="padding:8px;border-left:1px solid var(--border)"></div>`).join('')}
+        </div>`;
+      }).join('')}
+
+      <div style="padding:12px 14px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border)">
+        <button class="btn-secondary" onclick="cloneRole(${roleId})" style="font-size:11px;padding:5px 10px"><i class="fa-solid fa-copy"></i> Clone</button>
+        <button class="btn-primary" onclick="saveRolePerms(${roleId})" style="font-size:11px;padding:5px 10px"><i class="fa-solid fa-floppy-disk"></i> Save Permissions</button>
+      </div>
+    </div>`;
+}
+
+function cloneRole(roleId){
+  const r=ROLES_DATA.find(x=>x.id===roleId); if(!r) return;
+  const clone={...r, id:nextRoleId++, name:r.name+'_Copy', perms:{...r.perms}};
+  ROLES_DATA.push(clone);
+  const app=getApp(r.appId);
+  addAudit('CREATE','Role',clone.name,r.appId,`Role cloned from "${r.name}" in ${app?.name}`);
+  renderRolesList();
+  showSuccess(`Role "${r.name}" cloned as "${clone.name}".`);
+}
+
+function saveRolePerms(roleId){
+  const r=ROLES_DATA.find(x=>x.id===roleId); if(!r) return;
+  document.querySelectorAll(`[data-rid="${roleId}"][data-perm]`).forEach(chk=>{
+    r.perms[chk.dataset.perm]=chk.classList.contains('on');
+  });
+  addAudit('UPDATE','Role',r.name,r.appId,`Permissions updated for role "${r.name}"`);
+  showSuccess(`Permissions for "${r.name}" saved.`);
+}
+
+/* ════════════════════════════════════════
+   STATS
+════════════════════════════════════════ */
+function renderStats(){
+  const total   =USER_DATA.length;
+  const active  =USER_DATA.filter(u=>u.status==='active').length;
+  const blocked =USER_DATA.filter(u=>u.status==='blocked').length;
+  const inactive=USER_DATA.filter(u=>daysSince(u.lastLogin)>30).length;
+  const stats=[
+    {icon:'fa-users',           color:'#0ea5e9', val:total,             lbl:'Total Users'},
+    {icon:'fa-circle-check',    color:'#22c55e', val:active,            lbl:'Active'},
+    {icon:'fa-ban',             color:'#ef4444', val:blocked,           lbl:'Blocked'},
+    {icon:'fa-shield-halved',   color:'#9333ea', val:ROLES_DATA.length, lbl:'Total Roles'},
+    {icon:'fa-grid-2',          color:'#f97316', val:APPS.length,       lbl:'Applications'},
+    {icon:'fa-clock-rotate-left',color:'#f59e0b',val:inactive,          lbl:'Inactive 30d+'},
+  ];
+  document.getElementById('statStrip').innerHTML=stats.map(s=>`
+    <div class="stat-card">
+      <div class="stat-icon" style="background:${s.color}18;color:${s.color}"><i class="fa-solid ${s.icon}"></i></div>
+      <div><div class="stat-val" style="color:${s.color}">${s.val}</div><div class="stat-lbl">${s.lbl}</div></div>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════
+   INSIGHTS
+════════════════════════════════════════ */
+function renderInsights(){
+  const inactive30=USER_DATA.filter(u=>daysSince(u.lastLogin)>30);
+  const blocked=USER_DATA.filter(u=>u.status==='blocked');
+  const adminRoles=ROLES_DATA.filter(r=>r.perms?.isAdmin);
+  const adminUsers=USER_DATA.filter(u=>{ const r=getRole(u.roleId); return r?.perms?.isAdmin; });
+  const appsWithRoles=new Set(ROLES_DATA.map(r=>r.appId));
+  const appsWithoutRoles=APPS.filter(a=>!appsWithRoles.has(a.id));
+
+  const insights=[
+    {
+      type:inactive30.length>0?'warn':'ok', icon:'⏰',
+      title:`${inactive30.length} User${inactive30.length!==1?'s':''} Inactive 30+ Days`,
+      body:inactive30.length>0
+        ?`${inactive30.map(u=>u.first+' '+u.last).join(', ')} have not logged in for 30+ days. Review their access.`
+        :'All users have logged in within the last 30 days.'
+    },
+    {
+      type:adminUsers.length>3?'danger':'ok', icon:'🛡️',
+      title:`${adminUsers.length} Admin-Level User${adminUsers.length!==1?'s':''}`,
+      body:adminUsers.length>3
+        ?`${adminUsers.length} users hold admin access across applications. Best practice: keep this minimal.`
+        :`Admin access is appropriately scoped to ${adminUsers.map(u=>u.first).join(', ')}.`
+    },
+    {
+      type:blocked.length>0?'warn':'ok', icon:blocked.length>0?'🚫':'✅',
+      title:`${blocked.length} Blocked Account${blocked.length!==1?'s':''}`,
+      body:blocked.length>0
+        ?`${blocked.map(u=>u.first+' '+u.last).join(', ')} ${blocked.length===1?'is':'are'} blocked and cannot access the system.`
+        :'No blocked accounts. All users have active access.'
+    },
+    {
+      type:appsWithoutRoles.length>0?'warn':'ok', icon:'🗂️',
+      title:`Role Coverage`,
+      body:appsWithoutRoles.length>0
+        ?`${appsWithoutRoles.map(a=>a.name).join(', ')} ${appsWithoutRoles.length===1?'has':'have'} no roles defined yet. Create roles before assigning users.`
+        :`All ${APPS.length} applications have roles configured. RBAC is fully covered.`
+    },
+    {
+      type:'info', icon:'📊',
+      title:`${ROLES_DATA.length} Roles Across ${APPS.length} Applications`,
+      body:`Role distribution: ${APPS.map(a=>{ const rc=ROLES_DATA.filter(r=>r.appId===a.id).length; return `${a.name}: ${rc} role${rc!==1?'s':''}`; }).join(' · ')}`
+    },
+    {
+      type:AUDIT_LOG.length>0?'info':'ok', icon:'📋',
+      title:`${AUDIT_LOG.length} Audit Events Logged`,
+      body:`${AUDIT_LOG.filter(l=>l.action==='CREATE').length} creates · ${AUDIT_LOG.filter(l=>l.action==='UPDATE').length} updates · ${AUDIT_LOG.filter(l=>l.action==='DELETE').length} deletes across all entities.`
+    }
+  ];
+
+  document.getElementById('insightStrip').innerHTML=insights.map((ins,i)=>`
+    <div class="ins-card ${ins.type}" style="animation:slideUp .4s ease ${i*.06}s both">
+      <div class="ins-ic">${ins.icon}</div>
+      <div><div class="ins-title">${ins.title}</div><div class="ins-body">${ins.body}</div></div>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════
+   AUDIT LOG
+════════════════════════════════════════ */
+const AuditLog = {
+  _filtered: [],
+  applyFilters() {
+    const action=document.getElementById('auditActionFilter')?.value||'';
+    const entity=document.getElementById('auditEntityFilter')?.value||'';
+    const appId =document.getElementById('auditAppFilter')?.value||'';
+    const user  =document.getElementById('auditUserFilter')?.value||'';
+    const from  =document.getElementById('auditDateFrom')?.value||'';
+    const to    =document.getElementById('auditDateTo')?.value||'';
+    this._filtered=AUDIT_LOG.filter(l=>{
+      if(action && l.action!==action) return false;
+      if(entity && l.entity!==entity) return false;
+      if(appId && String(l.appId)!==appId) return false;
+      if(user && l.userId!==user) return false;
+      if(from && new Date(l.timestamp)<new Date(from)) return false;
+      if(to && new Date(l.timestamp)>new Date(to+'T23:59:59')) return false;
+      return true;
+    });
+    this.renderLog(); this.renderKPIs();
+  },
+  clearFilters(){
+    ['auditActionFilter','auditEntityFilter','auditAppFilter','auditUserFilter','auditDateFrom','auditDateTo'].forEach(id=>{
+      const el=document.getElementById(id); if(el) el.value='';
+    });
+    this.applyFilters();
+  },
+  render(){
+    this._filtered=[...AUDIT_LOG];
+    this.renderLog(); this.renderKPIs();
+    // update app filter options
+    const sel=document.getElementById('auditAppFilter'); if(sel){
+      sel.innerHTML='<option value="">All Applications</option>'+APPS.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+    }
+  },
+  renderKPIs(){
+    const logs=this._filtered;
+    const kpis=[
+      {lbl:'Total Entries', val:logs.length,                                      color:'#0ea5e9'},
+      {lbl:'Created',       val:logs.filter(l=>l.action==='CREATE').length,        color:'#22c55e'},
+      {lbl:'Updated',       val:logs.filter(l=>l.action==='UPDATE').length,        color:'#f59e0b'},
+      {lbl:'Deleted',       val:logs.filter(l=>l.action==='DELETE').length,        color:'#ef4444'},
+      {lbl:'Unique Users',  val:new Set(logs.map(l=>l.userId)).size,               color:'#9333ea'},
+    ];
+    document.getElementById('auditKpiRow').innerHTML=kpis.map(k=>`
+      <div class="mini-stat">
+        <div class="mini-stat-lbl">${k.lbl}</div>
+        <div class="mini-stat-val" style="color:${k.color}">${k.val}</div>
+      </div>`).join('');
+  },
+  renderLog(){
+    const body=document.getElementById('auditLogBody'); if(!body) return;
+    const logs=this._filtered;
+    if(!logs.length){
+      body.innerHTML='<div style="text-align:center;padding:48px;color:var(--muted)"><i class="fa-solid fa-magnifying-glass" style="font-size:24px;opacity:.3;display:block;margin-bottom:10px"></i>No audit entries match the current filters</div>';
+      return;
+    }
+    const actDot={CREATE:'#22c55e',UPDATE:'#0ea5e9',DELETE:'#ef4444',ACTIVATE:'#22c55e',DEACTIVATE:'#94a3b8'};
+    const actCls={CREATE:'act-create',UPDATE:'act-update',DELETE:'act-delete',ACTIVATE:'act-activate',DEACTIVATE:'act-deactivate'};
+    const actIcon={CREATE:'fa-plus',UPDATE:'fa-pen',DELETE:'fa-trash',ACTIVATE:'fa-toggle-on',DEACTIVATE:'fa-toggle-off'};
+    const avColors=['#0ea5e9','#22c55e','#f59e0b','#9333ea','#ef4444','#ec4899'];
+    const av=u=>avColors[u.charCodeAt(0)%avColors.length];
+
+    body.innerHTML=logs.map(l=>{
+      const app=getApp(l.appId);
+      return `<div class="audit-row">
+        <div class="audit-dot" style="background:${actDot[l.action]||'#94a3b8'}"></div>
+        <div class="audit-meta">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="badge ${actCls[l.action]||''}" style="font-size:8.5px">
+              <i class="fa-solid ${actIcon[l.action]||'fa-circle'}" style="font-size:8px"></i>${l.action}
+            </span>
+            <span class="audit-action">${l.entityName}</span>
+            <span class="badge badge-grey" style="font-size:8px">${l.entity}</span>
+            ${app?`<span style="display:flex;align-items:center;gap:3px;font-size:9.5px;color:var(--muted)"><span style="width:5px;height:5px;border-radius:50%;background:${app.color};display:inline-block"></span>${app.name}</span>`:''}
+          </div>
+          <div class="audit-detail">${l.detail}</div>
+          ${l.changes?`<div style="font-size:9.5px;color:var(--muted);margin-top:2px;font-family:monospace;background:var(--surface2);padding:2px 6px;border-radius:4px;display:inline-block">
+            ${typeof l.changes==='object'&&l.changes.from!==undefined?`"${l.changes.from}" → "${l.changes.to}"`:JSON.stringify(l.changes).substring(0,80)+'…'}
+          </div>`:''}
+          <div class="audit-user">
+            <div class="audit-avatar" style="background:${av(l.userId)}">${l.userName.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()}</div>
+            ${l.userName}
+          </div>
+        </div>
+        <div class="audit-time">${fmtDate(l.timestamp)}</div>
+      </div>`;
+    }).join('');
+  },
+  exportCSV(){
+    const logs=this._filtered;
+    const headers=['ID','Action','Entity','Entity Name','Application','User','Timestamp','Detail','Changes'];
+    const rows=logs.map(l=>[
+      l.id, l.action, l.entity, l.entityName,
+      getApp(l.appId)?.name||'',
+      l.userName, fmtDate(l.timestamp), l.detail,
+      l.changes?JSON.stringify(l.changes):''
+    ]);
+    const csv=[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const a=document.createElement('a');
+    a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+    a.download=`audit_log_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    showSuccess('Audit log exported to CSV.');
+  }
+};
+
+/* ════════════════════════════════════════
+   TAB SWITCHER
+════════════════════════════════════════ */
+function switchTab(name, btn){
+  document.querySelectorAll('.page-tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));
+  if(btn) btn.classList.add('on');
+  document.getElementById('tab-'+name).classList.add('on');
+}
+
+/* ════════════════════════════════════════
+   THEME / SIDEBAR
+════════════════════════════════════════ */
+function toggleTheme(){
+  const h=document.documentElement;
+  const next=h.getAttribute('data-theme')==='dark'?'light':'dark';
+  h.setAttribute('data-theme',next);
+  const icons=document.querySelectorAll('.tb-btn i.fa-moon,.tb-btn i.fa-sun');
+  icons.forEach(i=>{ i.className=`fa-regular ${next==='dark'?'fa-sun':'fa-moon'}`; });
+}
+function toggleSidebar(){ document.getElementById('appShell').classList.toggle('collapsed'); }
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+(function init(){
+  document.getElementById('tbDateChip').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+  populateAppSelects();
+  renderStats();
+  UserMgr.render();
+  renderRolesList();
+  renderInsights();
+  AuditLog.render();
+  setTimeout(()=>{
+    const ov=document.getElementById('appOverlay');
+    if(ov){ ov.style.opacity='0'; setTimeout(()=>ov.style.display='none',300); }
+  },400);
+})();
+
+//@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+</script>
+<style>
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+</style>
+</body>
+</html>
